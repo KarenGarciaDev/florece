@@ -1,0 +1,16 @@
+node_modules/
+.expo/
+dist/
+build/
+coverage/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.idea/
+*.iml
+.DS_Store
+.venv/
+__pycache__/
+*.pyc
