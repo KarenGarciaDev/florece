@@ -28,3 +28,6 @@ No se importan React, Expo ni almacenamiento desde el dominio. La aplicación de
 Repositorio privado personal; ramas `main`, `develop` y `feature/FLOR-10-initial-architecture`; PR hacia develop. No mezclar con TESTIGO.
 Jira: https://karen250ale100.atlassian.net/browse/FLOR-10
 Confluence: https://karen250ale100.atlassian.net/wiki/spaces/FLOR/pages/131141
+
+### Restaurar historial Git (opcional)
+El ZIP incluye `florece-history.bundle` (historial y tres ramas locales), además de los archivos listos para abrir en IntelliJ. Para reconstruir el repositorio y ramas, en otra carpeta ejecuta `git clone florece-history.bundle florece-git` desde el directorio que contiene el bundle y después `git -C florece-git branch -a`. El remoto de GitHub todavía no está configurado: crea uno privado de tu propiedad antes de subir las ramas. Comprueba `git remote -v` para no apuntar al proyecto TESTIGO.
