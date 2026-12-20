@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { Sale } from '../src/modules/sales/domain/Sale.ts';
+import { chooseCapabilities } from '../src/modules/business/domain/capabilities.ts';
+const base={businessType:'Servicios',name:'Ejemplo',offering:'Servicio',inventory:false,perishables:false,production:false,appointments:false,goal:'Ganancias',networks:[],tiktok:'',facebook:''};
+test('venta de 3 × $2.50 se calcula en centavos',()=>assert.equal(new Sale('1','Almuerzo',3,250,'2026-12-19').totalCents,750));
+test('rechazar cantidades y precios no válidos',()=>{assert.throws(()=>new Sale('1','',0,250,''));assert.throws(()=>new Sale('2','Item',1,0,''));assert.throws(()=>new Sale('3','Item',1,0.5,''))});
+test('gastronomía activa inventario, perecederos y producción',()=>{const caps=chooseCapabilities({...base,businessType:'Alimentos',perishables:true,production:true,networks:['TikTok']});for(const c of ['inventory','perishables','production','positioning'])assert.ok(caps.includes(c))});
+test('ropa no activa desperdicio perecedero',()=>{const caps=chooseCapabilities({...base,businessType:'Comercio',inventory:true});assert.ok(caps.includes('inventory'));assert.ok(!caps.includes('perishables'))});
+test('servicios conserva módulos base y citas',()=>{const caps=chooseCapabilities({...base,appointments:true});assert.ok(caps.includes('appointments'));assert.ok(caps.includes('assistant'));assert.ok(!caps.includes('inventory'))});

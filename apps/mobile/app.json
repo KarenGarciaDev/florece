@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "Florece",
+    "slug": "florece",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "florece",
+    "userInterfaceStyle": "light",
+    "ios": {},
+    "android": {
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "static"
+    },
+    "plugins": [
+      "expo-router"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}
