@@ -221,4 +221,4 @@ Con menos, la prueba chi-cuadrado no es fiable. Incluso con 30, los dígitos alt
 No por escala. Se muestran las 5 V sobre datos pequeños; para escalar harían falta colas de trabajos, varios workers y almacenamiento analítico.
 
 **¿Qué mejorarías?**
-Verificación OTP, venta transaccional en la base, sincronización offline, cola de análisis, clave del scraper fuera del cliente y una asistente con modelo de lenguaje detrás del mismo puerto.
+La hoja de ruta v2.0 está en el [README](../README.md#trabajo-futuro-hoja-de-ruta-v20): OTP, modelo generativo para Flor, reportes PDF/Excel, notificaciones push y cobros. Además, técnicamente: venta transaccional en la base, sincronización offline, cola de análisis, y clave del scraper fuera del cliente.

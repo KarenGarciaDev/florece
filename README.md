@@ -19,7 +19,7 @@
 5. [Estructura de carpetas](#estructura-de-carpetas)
 6. [Guía paso a paso](#guía-paso-a-paso)
 7. [Pruebas](#pruebas)
-8. [Limitaciones](#limitaciones)
+8. [Alcance, limitaciones y hoja de ruta](#alcance-limitaciones-y-hoja-de-ruta)
 
 ## Qué es
 
@@ -386,17 +386,46 @@ $env:PYTHONPATH = "src"
 .venv\Scripts\python.exe -B -m unittest discover -s tests -v
 ```
 
-## Limitaciones
+## Alcance, limitaciones y hoja de ruta
 
-- Flor y las ideas de video funcionan por reglas y plantillas, sin modelo de lenguaje.
-- La voz usa el reconocimiento del navegador, que puede enviar el audio a su proveedor. En Expo Go se dicta con el teclado.
-- Los comentarios de TikTok casi nunca están visibles sin verificación.
-- Sin el código de recuperación no se pueden traer los datos a otro equipo.
+### Alcance del MVP
+
+Pensado para microemprendedores: registrar rápido y sin fricción, controlar a diario la caja y el catálogo, y analizar contenido público de TikTok sin APIs privadas de pago.
+
+### Limitaciones conocidas
+
+**Cuentas y datos**
+- No hay usuario ni contraseña: cada instalación usa una **sesión anónima** de Supabase.
+- Para cambiar de equipo se necesita el **nombre del negocio y el código de recuperación**; sin el código no se pueden traer los datos. No hay verificación OTP.
 - Con Supabase, ventas, gastos, inventario y proveedores necesitan conexión.
 - La materia prima solo suma ingresos; no se registra su consumo.
+
+**Redes sociales**
+- Solo metadatos públicos de TikTok: sin cuentas privadas y sin comentarios bloqueados (casi nunca están visibles).
+- Caché de 6 horas y límite de consultas por minuto para no saturar.
+- TikTok restringe el acceso automatizado y puede bloquear IPs de la nube; un producto comercial debería usar su API oficial.
+
+**Infraestructura gratuita**
+- En el plan Free, Render duerme el servicio tras **15 minutos** sin tráfico y despertarlo tarda **alrededor de un minuto** ([documentación de Render](https://render.com/docs/free)). La app reintenta.
+- Chrome puede no caber en la memoria del plan gratuito.
+
+**Asistente y voz**
+- Flor y las ideas de video funcionan por reglas y plantillas, sin modelo de lenguaje.
+- La voz funciona en navegadores compatibles, que pueden enviar el audio a su proveedor. En móvil nativo se dicta con el teclado: para tener voz propia haría falta **añadir una librería de reconocimiento, pedir el permiso de micrófono y compilar un Development Build** (no basta con Expo Go).
+
+**Otros**
 - El Big Five es una estimación por palabras clave, no un test psicométrico.
-- TikTok restringe el acceso automatizado; en un producto comercial habría que usar su API oficial.
 - Los términos y condiciones son un borrador sin revisión legal.
+
+### Trabajo futuro (hoja de ruta v2.0)
+
+Nada de esto está implementado.
+
+1. Verificación OTP por teléfono o correo ([diseño previsto](docs-arquitectura/ARQUITECTURA-HEXAGONAL-DDD.md#fase-futura-verificación-otp)).
+2. Flor con un modelo de lenguaje generativo, como otro adaptador de `AsistenteIAPort`.
+3. Exportar reportes contables en PDF y Excel.
+4. Notificaciones push nativas.
+5. Pasarela de cobros locales.
 
 ## Guías de estudio
 
