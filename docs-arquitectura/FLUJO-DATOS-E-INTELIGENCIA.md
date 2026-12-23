@@ -10,9 +10,9 @@
 | **Veracidad** | ¿Se puede confiar? | Benford sobre ventas, gastos e inventario; comprobación del autor de cada video; origen y fecha visibles |
 | **Valor** | ¿Para qué sirve? | Perfil Big Five, alertas, reportes y recomendaciones de Flor |
 
-**Aclaración honesta:** son datos pequeños (hasta 30 videos por consulta; la app pide 10). El proyecto ilustra las 5 dimensiones, no opera a escala de Big Data.
+**Aclaración honesta:** son datos pequeños (máximo 12 videos por consulta; la app pide 10). El proyecto ilustra las 5 dimensiones, no opera a escala de Big Data.
 
-## 2. Flujo en segundo plano: Playwright → Supabase → Big Five
+## 2. Flujo en segundo plano: vista pública → Supabase → Big Five
 
 El registro no espera a TikTok. `RegistrarNegocioUseCase` llama a `AnalisisEnSegundoPlano.iniciar()` sin `await`, el usuario entra a la app y la pantalla Posición se actualiza cuando llega la respuesta.
 
@@ -22,7 +22,7 @@ sequenceDiagram
   participant A as App
   participant B as AnalisisEnSegundoPlano
   participant S as serve_tiktok.py
-  participant P as Playwright + Chrome
+  participant P as TikTok público
   participant DB as Supabase
 
   U->>A: termina el registro con TikTok
@@ -30,9 +30,9 @@ sequenceDiagram
   A-->>U: pantalla de Inicio
   B->>S: POST /analisis con clave y sesión
   S->>DB: verificar que el negocio y el usuario son suyos
-  S->>P: extraer perfil público
+  S->>P: vista pública (navegador solo si faltan datos)
   alt consulta correcta
-    P-->>S: perfil, videos, comentarios
+    P-->>S: perfil y videos (comentarios si están visibles)
   else falla o CAPTCHA
     S->>S: buscar captura CSV del mismo usuario
   end
@@ -43,7 +43,7 @@ sequenceDiagram
   A-->>U: Posición actualizada
 ```
 
-Es asíncrono **desde el punto de vista del usuario**. Por dentro es una sola petición HTTP larga (límite de 240 s), sin cola de trabajos. El servidor atiende un análisis a la vez y responde 429 si ya hay otro.
+Es asíncrono **desde el punto de vista del usuario**. Por dentro es una sola petición HTTP larga (límite de 240 s), sin cola de trabajos. El servidor atiende un análisis a la vez y responde 429 si ya hay otro (ver «Extracción responsable»).
 
 ### Sin Supabase
 
@@ -58,6 +58,22 @@ El servidor no guarda nada: devuelve los datos, la app calcula el Big Five con `
 | `ninguno` | No hubo datos; no se inventa nada |
 
 Un resultado insuficiente nunca reemplaza un perfil ya calculado.
+
+### Extracción responsable
+
+| Medida | Cómo se aplica |
+|---|---|
+| Caché de 6 horas | Si el negocio ya tiene en Supabase una captura reciente de esa cuenta, se devuelve sin consultar TikTok. Además hay una caché en memoria por usuario, que se pierde al reiniciar el servidor |
+| Volumen | Máximo 12 videos recientes y 10 comentarios visibles por video |
+| Pausas y esperas | Pausa entre peticiones y entre videos; límite de 10 s por petición y 15 s por página del navegador |
+| Frecuencia | 6 consultas por minuto en `serve_tiktok.py` y una a la vez; el exceso recibe 429 |
+| Privacidad | Solo datos públicos. Las cuentas privadas se descartan; no se inicia sesión ni se resuelven CAPTCHA o retos en segundo plano (`--manual` permite a una persona hacerlo en su equipo) |
+
+Las peticiones envían cabeceras de navegador. Estas medidas reducen la carga, pero no sustituyen una autorización de TikTok.
+
+### Qué recibe el emprendedor
+
+`analizarContenido` (dominio) produce tres bloques: el video más visto con posibles razones, lo que pide el público y dos ideas para grabar. Los pedidos salen de los comentarios cuando se pueden ver; en la práctica la vista pública no suele mostrarlos y entonces se usan los temas repetidos, indicándolo en pantalla. El Big Five solo ajusta el estilo sugerido: no se muestra.
 
 ## 3. Big Five
 
@@ -168,7 +184,7 @@ Con RLS: PostgreSQL solo entrega filas cuyo negocio pertenece a `auth.uid()`. La
 Solo se leen datos públicos del usuario que el propio negocio indica, tras aceptar los términos, sin contraseñas y sin resolver CAPTCHA automáticamente. Aun así, los términos de TikTok restringen el acceso automatizado: es un prototipo académico, y en producción habría que usar su API oficial. Los términos de la app no tienen revisión legal.
 
 **¿Qué pasa si TikTok bloquea la consulta?**
-Se usa la captura CSV del mismo usuario, indicando motivo y fecha. Si no existe, se informa y el resto de la app sigue funcionando.
+Se usa la captura CSV del mismo usuario, si existe. Si no, la app muestra un aviso sencillo y el resto sigue funcionando.
 
 **¿El Big Five es científicamente válido?**
 No como medida psicométrica. Es una heurística léxica explicable y reproducible. Validarlo requeriría un corpus etiquetado y contrastar con un instrumento estandarizado.

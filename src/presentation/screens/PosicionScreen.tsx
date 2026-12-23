@@ -1,52 +1,67 @@
 import { StyleSheet, View } from 'react-native';
-import { PerfilBigFive, Rasgo, RASGOS } from '../../core/domain/PerfilBigFive';
+import { InteligenciaContenido } from '../../core/domain/InteligenciaContenido';
 import { Boton, Tarjeta, Texto } from '../design-system/atoms';
-import { Avatar, Barra, BarraProgreso } from '../design-system/molecules';
+import { Avatar, Barra, BarraProgreso, Fila } from '../design-system/molecules';
 import { Pantalla } from '../design-system/organisms/Pantalla';
 import { useTema } from '../design-system/theme/BusinessThemeProvider';
 import { useEsAncho } from '../design-system/responsive';
 import { colors, radius, spacing } from '../design-system/tokens';
 import { usePosicionamiento } from '../hooks/usePosicionamiento';
 
-const NOMBRES: Record<Rasgo, string> = {
-  apertura: 'Apertura', responsabilidad: 'Responsabilidad', extraversion: 'Extraversión',
-  amabilidad: 'Amabilidad', neuroticismo: 'Neuroticismo',
-};
-function BigFive({ perfil, tieneTikTok }: { perfil: PerfilBigFive; tieneTikTok: boolean }) {
-  const puntajes = perfil.puntajes;
+function Inteligencia({ datos }: { datos: InteligenciaContenido }) {
+  const tema = useTema();
+  const { destacado, pedidos, ideas } = datos;
   return (
-    <Tarjeta>
-      <Texto variante="titulo">Perfil Big Five</Texto>
-      <Texto variante="detalle" color={colors.texto}>
-        {puntajes ? 'Estimación orientativa por palabras de tus publicaciones; no es un test psicométrico.'
-          : tieneTikTok ? 'Pendiente. Se calcula al analizar al menos 3 publicaciones con descripción.'
-            : 'Pendiente. Se calcula a partir de TikTok y no registraste un usuario.'}
-      </Texto>
-      {puntajes && RASGOS.map((r) => (
-        <Barra key={r} apilada etiqueta={NOMBRES[r]} proporcion={puntajes[r] / 100} valor={String(puntajes[r])} />
-      ))}
-    </Tarjeta>
+    <>
+      {destacado && (
+        <Tarjeta>
+          <Texto variante="titulo">Tu video más visto</Texto>
+          {!!destacado.descripcion && <Texto variante="accion" color={tema.acento}>«{destacado.descripcion.slice(0, 120)}»</Texto>}
+          <Texto variante="detalle" color={colors.texto}>{destacado.vistas.toLocaleString('es-EC')} vistas. Qué pudo ayudar:</Texto>
+          {destacado.razones.map((r) => <Texto key={r} variante="detalle">• {r}</Texto>)}
+        </Tarjeta>
+      )}
+      <Tarjeta>
+        <Texto variante="titulo">Lo que piden tus clientes</Texto>
+        <Texto variante="detalle" color={colors.texto}>
+          {pedidos.origen === 'comentarios' ? 'Según los comentarios visibles de tus videos.'
+            : pedidos.origen === 'temas' ? 'No encontramos preguntas visibles. Estos temas se repiten en tus videos más vistos.'
+              : 'Todavía no hay suficiente información. Invita a tu público a preguntar en tu próximo video.'}
+        </Texto>
+        {pedidos.items.map((p) => <Fila key={p.titulo} titulo={p.titulo} detalle={p.detalle} />)}
+      </Tarjeta>
+      <Tarjeta style={{ backgroundColor: tema.suave }}>
+        <Texto variante="titulo">Idea para tu próximo video</Texto>
+        {ideas.map((idea, i) => (
+          <View key={idea.titulo} style={styles.idea}>
+            <Texto variante="accion" color={tema.acento}>{i + 1}. {idea.titulo}</Texto>
+            <Texto variante="detalle">Empieza diciendo: «{idea.gancho}»</Texto>
+            <Texto variante="detalle">Cómo grabarlo: {idea.comoGrabarlo}</Texto>
+            <Texto variante="detalle">Cierra con: «{idea.llamada}»</Texto>
+          </View>
+        ))}
+      </Tarjeta>
+    </>
   );
 }
 
 export function PosicionScreen() {
   const tema = useTema();
   const ancho = useEsAncho();
-  const { negocio, extraccion, mensaje, disponible, analizando, analizar } = usePosicionamiento();
+  const { negocio, extraccion, inteligencia, mensaje, disponible, analizando, analizar } = usePosicionamiento();
   const datos = extraccion?.datos;
+  // Sin ningún valor conocido queda en 0 y la tarjeta se oculta.
   const sumar = (clave: 'vistas' | 'meGusta' | 'comentarios') =>
-    // Sin ningún valor conocido se muestra «—», no un cero inventado.
-    datos?.publicaciones.some((p) => p[clave] !== null)
-      ? datos.publicaciones.reduce((s, p) => s + (p[clave] ?? 0), 0)
-      : '—';
-  const metricas = datos ? [
-    ['Seguidores', datos.seguidores ?? '—', colors.lavanda],
+    datos?.publicaciones.reduce((s, p) => s + (p[clave] ?? 0), 0) ?? 0;
+  const metricas = datos ? ([
+    ['Seguidores', datos.seguidores ?? 0, colors.lavanda],
     ['Visualizaciones', sumar('vistas'), colors.suaveNaranja],
     ['Me gusta', datos.meGustaPerfil ?? sumar('meGusta'), colors.suaveRosa],
     ['Comentarios', sumar('comentarios'), colors.suaveVerde],
-  ] as const : [];
-  const top = [...(datos?.publicaciones ?? [])].sort((a, b) => (b.vistas ?? 0) - (a.vistas ?? 0)).slice(0, 3);
-  const maximo = top[0]?.vistas || 1;
+  ] as const).filter(([, valor]) => valor > 0) : [];
+  const top = (datos?.publicaciones ?? []).filter((p) => p.vistas)
+    .sort((a, b) => b.vistas! - a.vistas!).slice(0, 3);
+  const maximo = top[0]?.vistas ?? 1;
 
   return (
     <Pantalla saludo={negocio.nombre} titulo="Posicionamiento">
@@ -84,21 +99,21 @@ export function PosicionScreen() {
           {datos.publicaciones.length} videos · actualizado el {datos.capturadoEl.toLocaleDateString('es-EC')}
         </Texto>
       )}
+      {inteligencia && !!datos?.publicaciones.length && <Inteligencia datos={inteligencia} />}
       <View style={styles.rejilla}>
         {metricas.map(([titulo, valor, fondo]) => (
           <View key={titulo} style={[styles.metrica, { backgroundColor: fondo }, ancho && { flexBasis: '22%' }]}>
             <Texto>{titulo}</Texto>
-            <Texto variante="titulo">{valor}</Texto>
+            <Texto variante="titulo">{valor.toLocaleString('es-EC')}</Texto>
           </View>
         ))}
       </View>
       {top.length > 0 && (
         <Tarjeta>
           <Texto variante="accion">Videos con más vistas</Texto>
-          {top.map((p) => <Barra key={p.url} etiqueta={(p.descripcion || 'Sin texto').slice(0, 14)} proporcion={(p.vistas ?? 0) / maximo} valor={String(p.vistas ?? '—')} />)}
+          {top.map((p) => <Barra key={p.url} etiqueta={(p.descripcion || 'Sin texto').slice(0, 14)} proporcion={p.vistas! / maximo} valor={p.vistas!.toLocaleString('es-EC')} />)}
         </Tarjeta>
       )}
-      <BigFive perfil={negocio.bigFive} tieneTikTok={!!negocio.perfilTikTok} />
     </Pantalla>
   );
 }
@@ -106,5 +121,6 @@ export function PosicionScreen() {
 const styles = StyleSheet.create({
   rejilla: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   metrica: { flexBasis: '46%', flexGrow: 1, borderRadius: radius.chip, padding: spacing.md, gap: spacing.xs },
+  idea: { gap: spacing.xxs, paddingTop: spacing.sm },
   perfil: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
 });

@@ -1,6 +1,9 @@
 # Changelog
 ## [Sin publicar]
 ### Added
+- Posicionamiento muestra el video más visto, lo que piden los clientes y dos ideas para grabar.
+- Caché de 6 horas, pausas y límite de consultas por minuto en el análisis de TikTok.
+- El perfil Big Five pasa a ser interno y se ocultan las métricas sin datos.
 - Servicios en el catálogo, sin stock ni alertas (migración 004).
 - Foto y nombre de TikTok, barra de progreso y tabla `perfiles_big_five` (migración 005).
 - Extracción por petición HTTP a la vista pública de TikTok; el navegador queda como segundo intento.

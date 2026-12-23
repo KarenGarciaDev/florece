@@ -2,6 +2,7 @@
 import logging
 from collections.abc import Callable
 from dataclasses import asdict
+from datetime import datetime, timedelta, timezone
 from time import monotonic
 
 from ..ports.analysis_repository import AnalysisRepository, PersistenceError
@@ -18,15 +19,56 @@ SUCCESS_MESSAGE = "Tu análisis está actualizado."
 FEW_TEXTS_MESSAGE = "Necesitamos al menos 3 videos con descripción para estimar tu perfil."
 
 
+# Extracción responsable: no repetir consultas recientes ni pedir más de lo necesario.
+CACHE_TTL = timedelta(hours=6)
+MAX_VIDEOS = 12
+VIDEO_FIELDS = ("video_id", "url", "descripcion", "vistas", "me_gusta", "comentarios",
+                "guardados", "compartidos", "hashtags", "textos_comentarios")
+
+
+def response_from_row(row):
+    """Respuesta a partir de lo ya guardado, sin consultar TikTok."""
+    videos = [{key: video.get(key) for key in VIDEO_FIELDS} for video in row["tiktok_videos"]]
+    scores = estimate_big_five([video["descripcion"] for video in videos])
+    return {
+        "estado": row["estado"],
+        "modo": row["modo"],
+        "mensaje": AnalyzeTikTokProfile._message(row, scores),
+        "persistido": True,
+        "fuente": row["fuente"],
+        "capturado_el": row["capturado_el"],
+        "perfil": {
+            "usuario": row["username"],
+            "nombre": row.get("nombre_mostrado"),
+            "avatar_url": row.get("avatar_url"),
+            "seguidores": row.get("seguidores"),
+            "seguidos": row.get("seguidos"),
+            "me_gusta": row.get("me_gusta_perfil"),
+            "publicaciones": row.get("publicaciones_totales"),
+        },
+        "videos": videos,
+        "big_five": {"origen": "estimado", "puntajes": scores} if scores else None,
+    }
+
+
 class AnalyzeTikTokProfile:
 
     def __init__(
         self,
         live: SocialDataProvider | None,
         fallback: Callable[[str, int], CollectionResult | None] | None = None,
+        now: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
     ):
         self.live = live
         self.fallback = fallback
+        self.now = now
+        # Datos públicos por usuario; en memoria, se pierde al reiniciar.
+        self._cache: dict[str, CollectionResult] = {}
+
+    def _cached(self, username):
+        limit = self.now() - CACHE_TTL
+        self._cache = {key: value for key, value in self._cache.items() if value.collected_at >= limit}
+        return self._cache.get(username.casefold())
 
     def _collect_live(self, username, limit):
         """Devuelve (resultado utilizable o None, motivo del fallo)."""
@@ -63,9 +105,21 @@ class AnalyzeTikTokProfile:
         # Comprobar permisos antes de abrir TikTok.
         if repository:
             repository.verify_business(negocio_id, username)
+            try:
+                row = repository.recent(negocio_id, username, self.now() - CACHE_TTL)
+            except PersistenceError as error:
+                logger.warning("Caché no disponible: %s", error)
+                row = None
+            if row:
+                return response_from_row(row)
 
+        limit = min(limit, MAX_VIDEOS)
         started = monotonic()
-        result, reason = self._collect_live(username, limit)
+        result, reason = self._cached(username), None
+        if result is None:
+            result, reason = self._collect_live(username, limit)
+            if result and result.publications:
+                self._cache[username.casefold()] = result
         mode = "en_vivo" if result else "ninguno"
         if result is None and self.fallback:
             result = self.fallback(username, limit)

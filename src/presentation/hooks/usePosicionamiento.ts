@@ -2,6 +2,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import { casosDeUso } from '../../bootstrap/container';
 import { MENSAJE_FALLO } from '../../core/application/AnalisisEnSegundoPlano';
+import { analizarContenido } from '../../core/domain/InteligenciaContenido';
 import { Extraccion } from '../../core/domain/DatosSociales';
 import { useNegocioActivo } from './useNegocio';
 
@@ -39,6 +40,7 @@ export function usePosicionamiento() {
   return {
     negocio,
     extraccion,
+    inteligencia: extraccion ? analizarContenido(extraccion.datos, negocio) : null,
     mensaje: fallo ? MENSAJE_FALLO : null,
     disponible: analisis.disponible,
     analizando: estado?.fase === 'en_curso',

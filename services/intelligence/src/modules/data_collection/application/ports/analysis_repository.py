@@ -14,6 +14,10 @@ class AnalysisRepository(Protocol):
     def verify_business(self, negocio_id: str, username: str) -> None:
         ...
 
+    def recent(self, negocio_id: str, username: str, since) -> dict | None:
+        """Última extracción en vivo con videos capturada desde `since`, o None."""
+        ...
+
     def save(self, record: dict) -> None:
         """Guarda extracción, videos y perfil en una sola operación."""
         ...

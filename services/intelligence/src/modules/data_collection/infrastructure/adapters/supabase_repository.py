@@ -49,5 +49,13 @@ class SupabaseAnalysisRepository:
         if not rows or (rows[0]["tiktok_username"] or "").casefold() != username.casefold():
             raise BusinessNotAllowed("El negocio no existe o no registró ese usuario de TikTok.")
 
+    def recent(self, negocio_id, username, since):
+        rows = self._request(
+            f"tiktok_extracciones?negocio_id=eq.{quote(negocio_id)}&modo=eq.en_vivo"
+            f"&capturado_el=gte.{quote(since.isoformat())}&order=capturado_el.desc&limit=5"
+            "&select=*,tiktok_videos(*)")
+        return next((row for row in rows or ()
+                     if row["username"].casefold() == username.casefold() and row.get("tiktok_videos")), None)
+
     def save(self, record):
         self._request("rpc/guardar_extraccion_tiktok", {"p": record})

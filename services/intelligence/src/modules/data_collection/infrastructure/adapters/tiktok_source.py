@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from typing import Callable
-from time import monotonic
+from time import monotonic, sleep
 import json
 import re
 import logging
@@ -10,6 +10,11 @@ from .tiktok_preview import number, parse_preview, merge_records
 
 
 logger = logging.getLogger(__name__)
+
+# Extracción responsable: volumen acotado, pausas y esperas cortas.
+MAX_COMMENTS = 10
+PAUSE_SECONDS = 1.5
+NAVIGATION_TIMEOUT_MS = 15000
 
 
 class VerificationRequired(Exception):
@@ -104,7 +109,7 @@ def navigate(page, url):
 
     page.on("response", observe)
     try:
-        response = page.goto(url, wait_until="domcontentloaded", timeout=30000)
+        response = page.goto(url, wait_until="domcontentloaded", timeout=NAVIGATION_TIMEOUT_MS)
     except Error as exc:
         logger.warning("Navegación %s HTTP %s: %s", url, codes or "sin respuesta",
                        str(exc).splitlines()[0].split(" at https:")[0])
@@ -272,8 +277,8 @@ def visible_comments(page, count, interactive=False):
             current = [t.strip() for t in comments.all_inner_texts() if t.strip()]
             if current and len(current) <= len(texts):
                 break
-            texts = current[:20]
-            if len(texts) >= min(count or 20, 20):
+            texts = current[:MAX_COMMENTS]
+            if len(texts) >= min(count or MAX_COMMENTS, MAX_COMMENTS):
                 break
             if texts:
                 comments.last.scroll_into_view_if_needed(timeout=1500)
@@ -306,7 +311,9 @@ def read_publication(tab, url, interactive):
 def publications(context, links, username, interactive):
     from playwright.sync_api import Error
 
-    for url in links:
+    for position, url in enumerate(links):
+        if position:
+            sleep(PAUSE_SECONDS)
         tab = context.new_page()
         try:
             detail = read_publication(tab, url, interactive)

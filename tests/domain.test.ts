@@ -16,6 +16,7 @@ import { AnalizadorBigFiveService } from '../src/core/domain/AnalizadorBigFiveSe
 import { AuditorBenfordService } from '../src/core/domain/AuditorBenfordService';
 import { Dinero } from '../src/core/domain/Dinero';
 import { PerfilBigFive } from '../src/core/domain/PerfilBigFive';
+import { analizarContenido } from '../src/core/domain/InteligenciaContenido';
 import { limpiarNumero } from '../src/core/domain/entradaNumerica';
 import { esRubroDeServicios, etiquetaNegocio, UsuarioNegocio } from '../src/core/domain/UsuarioNegocio';
 import { AsistenteFlorLocalAdapter } from '../src/infrastructure/ai/AsistenteFlorLocalAdapter';
@@ -362,4 +363,32 @@ test('un perfil inaccesible termina como fallo sin guardar nada', async () => {
   analisis.iniciar(negocio);
   await fin;
   assert.equal(analisis.estado(negocio.id)?.fase, 'fallido');
+});
+
+const rasgos = /apertura|responsabilidad|extraversi|amabilidad|neurotic|big five/i;
+
+test('inteligencia de contenido: destacado, pedidos por comentarios e ideas sin jerga', () => {
+  const datos = mapearRespuesta('luna', json(['Gracias familia', '¿Ya probaste el nuevo corte?', 'Ven hoy'])).datos;
+  const [a, b, c] = datos.publicaciones;
+  const perfil = PerfilBigFive.reconstruir('estimado', { apertura: 0, responsabilidad: 0, extraversion: 90, amabilidad: 0, neuroticismo: 0 });
+  const r = analizarContenido(
+    { ...datos, publicaciones: [{ ...a, vistas: 10 }, { ...b, vistas: 100, textosComentarios: ['¿Cuánto cuesta?', 'precio porfa', '¿Dónde quedan?'] }, { ...c, vistas: 10 }] },
+    { tipoNegocio: 'belleza', tipoPersonalizado: null, bigFive: perfil },
+  );
+  assert.equal(r.destacado?.vistas, 100);
+  assert.match(r.destacado!.razones[0], /2,5 veces/);
+  assert.deepEqual([r.pedidos.origen, r.pedidos.items.map((i) => i.titulo)], ['comentarios', ['Quieren saber el precio', 'Preguntan dónde encontrarte']]);
+  assert.equal(r.ideas.length, 2);
+  assert.match(r.ideas[0].gancho, /Cuánto cuesta/);
+  assert.match(r.ideas[0].comoGrabarlo, /energía/);
+  assert.doesNotMatch(JSON.stringify(r), rasgos);
+});
+
+test('inteligencia de contenido: sin comentarios usa temas repetidos y no inventa', () => {
+  const negocio = { tipoNegocio: 'panaderia' as const, tipoPersonalizado: null };
+  const conTemas = analizarContenido(mapearRespuesta('luna', json(['Croissant recién horneado #fyp', 'Nuestro croissant #fyp', 'Hola'])).datos, negocio);
+  assert.deepEqual([conTemas.pedidos.origen, conTemas.pedidos.items.map((i) => i.titulo)], ['temas', ['croissant']]);
+  assert.match(conTemas.ideas[0].titulo, /croissant/);
+  const vacio = analizarContenido(mapearRespuesta('luna', json([])).datos, negocio);
+  assert.deepEqual([vacio.destacado, vacio.pedidos.origen, vacio.ideas.length], [null, 'ninguno', 2]);
 });

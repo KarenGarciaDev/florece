@@ -9,6 +9,7 @@ import json
 import logging
 import re
 from html.parser import HTMLParser
+from time import sleep
 from urllib.request import Request, urlopen
 
 from .tiktok_preview import number, parse_preview
@@ -56,7 +57,7 @@ class _Page(HTMLParser):
 
 def _page(url, opener):
     try:
-        with opener(Request(url, headers=HEADERS), timeout=20) as response:
+        with opener(Request(url, headers=HEADERS), timeout=10) as response:
             page = _Page()
             page.feed(response.read().decode("utf-8", "replace"))
             return page
@@ -87,7 +88,7 @@ def _same(user, username):
     return (user.get("uniqueId") or "").casefold() == username.casefold()
 
 
-def fetch_public(username, max_posts, opener=urlopen):
+def fetch_public(username, max_posts, opener=urlopen, pause=sleep):
     """Mismo formato que extract_tiktok; perfil None si no se pudo leer."""
     result = {"estado": "no_disponible", "perfil": None, "videos": []}
 
@@ -103,7 +104,9 @@ def fetch_public(username, max_posts, opener=urlopen):
     records = parse_preview(data, username) if result["perfil"] else {}
 
     profile = result["perfil"]
-    if not profile or profile["Publicaciones"] is None or not profile["Avatar"]:
+    # Segunda petición solo si falta lo esencial, y con una pausa antes.
+    if not profile or not profile["Avatar"]:
+        pause(1)
         page = _page(f"https://www.tiktok.com/@{username}", opener)
         info = (page.json("__UNIVERSAL_DATA_FOR_REHYDRATION__")
                 .get("__DEFAULT_SCOPE__", {}).get("webapp.user-detail", {}).get("userInfo") or {})

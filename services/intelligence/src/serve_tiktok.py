@@ -7,6 +7,7 @@ POST /analisis  {"negocio_id": uuid, "tiktok_username": str, "limit": 1-30}
 Solo escucha en este equipo, salvo con --lan. Lee el .env de la raíz.
 """
 import argparse
+from collections import deque
 from functools import partial
 from hmac import compare_digest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -16,6 +17,7 @@ import os
 from pathlib import Path
 import re
 from threading import Lock
+from time import monotonic
 from uuid import UUID
 
 from modules.data_collection.application.ports.analysis_repository import BusinessNotAllowed, PersistenceError
@@ -40,8 +42,27 @@ def load_env(path):
     return {**values, **os.environ}
 
 
-def make_handler(use_case, token, repository_for, require_session=False, origin="*"):
+class RateLimiter:
+    """Máximo de consultas en una ventana móvil de un minuto."""
+
+    def __init__(self, per_minute, clock=monotonic):
+        self.per_minute, self.clock = per_minute, clock
+        self.calls, self.lock = deque(), Lock()
+
+    def allow(self):
+        with self.lock:
+            now = self.clock()
+            while self.calls and now - self.calls[0] >= 60:
+                self.calls.popleft()
+            if len(self.calls) >= self.per_minute:
+                return False
+            self.calls.append(now)
+            return True
+
+
+def make_handler(use_case, token, repository_for, require_session=False, origin="*", per_minute=6):
     busy = Lock()
+    limiter = RateLimiter(per_minute)
 
     class Handler(BaseHTTPRequestHandler):
         def reply(self, code, body):
@@ -92,6 +113,8 @@ def make_handler(use_case, token, repository_for, require_session=False, origin=
             session = self.headers.get("X-Supabase-Token")
             if require_session and not session:
                 return self.fail(401, "Inicia sesión en la app para analizar.")
+            if not limiter.allow():
+                return self.fail(429, FAILURE_MESSAGE)
             if not busy.acquire(blocking=False):
                 return self.fail(429, "Ya hay una consulta en curso.")
             try:

@@ -1,5 +1,13 @@
 import { AsistenteIAPort, ContextoAsistente } from '../../core/ports/AsistenteIAPort';
-import { RASGOS } from '../../core/domain/PerfilBigFive';
+import { Rasgo, RASGOS } from '../../core/domain/PerfilBigFive';
+
+/** El perfil orienta el consejo, sin nombrar rasgos al usuario. */
+const CONSEJOS: Record<Exclude<Rasgo, 'neuroticismo'>, string> = {
+  apertura: 'En tus publicaciones muestra algo nuevo o distinto.',
+  responsabilidad: 'En tus publicaciones cuenta horarios, pedidos y entregas con claridad.',
+  extraversion: 'En tus publicaciones invita a la gente a visitarte y participar.',
+  amabilidad: 'En tus publicaciones agradece y saluda a tus clientes.',
+};
 
 /** Flor por reglas: gratuito, sin red y sin modelo de lenguaje. Sustituible por otro adaptador. */
 export class AsistenteFlorLocalAdapter implements AsistenteIAPort {
@@ -26,8 +34,8 @@ export class AsistenteFlorLocalAdapter implements AsistenteIAPort {
       if (c.auditorias.some((a) => a.veredicto === 'anomalia')) ideas.push('Revisa los registros que la auditoría marcó.');
       const puntajes = c.bigFive?.puntajes;
       if (puntajes) {
-        const bajo = RASGOS.filter((r) => r !== 'neuroticismo').sort((a, b) => puntajes[a] - puntajes[b])[0];
-        ideas.push(`En tus publicaciones puedes reforzar la ${bajo}.`);
+        const bajo = RASGOS.filter((r) => r !== 'neuroticismo').sort((a, b) => puntajes[a] - puntajes[b])[0] as keyof typeof CONSEJOS;
+        ideas.push(CONSEJOS[bajo]);
       }
       return ideas.join(' ');
     }

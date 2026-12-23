@@ -3,6 +3,7 @@ import unittest
 from datetime import datetime, timezone
 from io import BytesIO
 from threading import Thread
+from unittest.mock import Mock
 from http.server import ThreadingHTTPServer
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -12,7 +13,7 @@ from modules.data_collection.application.use_cases.analyze_tiktok_profile import
 from modules.data_collection.domain.big_five import estimate_big_five
 from modules.data_collection.infrastructure.adapters.supabase_repository import SupabaseAnalysisRepository
 from modules.data_collection.infrastructure.adapters.tiktok_mapper import map_tiktok_result
-from serve_tiktok import make_handler
+from serve_tiktok import RateLimiter, make_handler
 
 NEGOCIO = "11111111-1111-4111-8111-111111111111"
 
@@ -35,12 +36,15 @@ class Live:
 
 
 class Memory:
-    def __init__(self, fail=False):
-        self.saved, self.fail = [], fail
+    def __init__(self, fail=False, row=None):
+        self.saved, self.fail, self.row = [], fail, row
 
     def verify_business(self, negocio_id, username):
         if username != "luna":
             raise BusinessNotAllowed("no")
+
+    def recent(self, negocio_id, username, since):
+        return self.row
 
     def save(self, record):
         if self.fail:
@@ -88,7 +92,53 @@ class TestAnalyze(unittest.TestCase):
         self.assertIsNone(estimate_big_five(["gracias", "", "nuevo"]))
 
 
+class TestResponsible(unittest.TestCase):
+    def test_same_account_is_not_queried_again_within_six_hours(self):
+        live = Mock()
+        live.collect.return_value = capture(TEXTS)
+        clock = [datetime(2026, 12, 19, 5, tzinfo=timezone.utc)]
+        use_case = AnalyzeTikTokProfile(live, now=lambda: clock[0])
+        use_case.execute(NEGOCIO, "luna", 30)
+        repository = Memory()
+        self.assertEqual(len(use_case.execute(NEGOCIO, "luna", 10, repository)["videos"]), 3)
+        self.assertEqual(live.collect.call_count, 1)
+        self.assertEqual(live.collect.call_args.args[1], 12)  # tope de videos
+        self.assertEqual(len(repository.saved), 1)
+        clock[0] = datetime(2026, 12, 19, 7, tzinfo=timezone.utc)
+        use_case.execute(NEGOCIO, "luna")
+        self.assertEqual(live.collect.call_count, 2)
+
+    def test_recent_database_row_avoids_tiktok(self):
+        row = {"username": "luna", "estado": "partial", "modo": "en_vivo", "fuente": "TikTok",
+               "capturado_el": "2026-12-19T00:00:00+00:00", "seguidores": 5,
+               "tiktok_videos": [{"video_id": "1", "url": "u", "descripcion": "Gracias", "vistas": 3}]}
+        repository = Memory(row=row)
+        response = AnalyzeTikTokProfile(Live(error=AssertionError())).execute(NEGOCIO, "luna", 10, repository)
+        self.assertEqual((response["persistido"], response["videos"][0]["vistas"]), (True, 3))
+        self.assertEqual(repository.saved, [])
+
+    def test_rate_limit_is_a_sliding_minute(self):
+        clock = [0]
+        limiter = RateLimiter(2, clock=lambda: clock[0])
+        self.assertEqual([limiter.allow() for _ in range(3)], [True, True, False])
+        clock[0] = 60
+        self.assertTrue(limiter.allow())
+
+
 class TestSupabase(unittest.TestCase):
+    def test_recent_filters_by_time_and_user(self):
+        seen = []
+
+        def opener(request, timeout):
+            seen.append(request.full_url)
+            return BytesIO(json.dumps([{"username": "Luna", "tiktok_videos": [{}]}]).encode())
+
+        repository = SupabaseAnalysisRepository("https://x.supabase.co", "anon", "jwt", opener)
+        since = datetime(2026, 12, 19, tzinfo=timezone.utc)
+        self.assertEqual(repository.recent(NEGOCIO, "luna", since)["username"], "Luna")
+        self.assertIsNone(repository.recent(NEGOCIO, "otra", since))
+        self.assertIn("capturado_el=gte.2026-12-19T00%3A00%3A00%2B00%3A00", seen[0])
+
     def test_uses_user_session_and_rpc(self):
         seen = []
 
