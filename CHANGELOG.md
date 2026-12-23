@@ -1,4 +1,16 @@
 # Changelog
+## [Sin publicar]
+### Added
+- Diseño adaptable a tablet y escritorio, banner de notificaciones y carrusel en Inicio.
+- Día de visita y monto a pagar en proveedores (migración 003).
+- Cambio entre negocios guardados y vinculación de TikTok desde Configuración.
+
+### Changed
+- El inventario registra ingresos y suma duplicados; la lista es de solo lectura.
+- La pestaña Posición solo aparece con TikTok vinculado; Reportes pasa a llamarse Informes.
+
+### Fixed
+- El traductor del navegador cambiaba textos y congelaba el total de la venta y la casilla de términos.
 ## [0.2.0-beta.1] - 2026-12-22
 ### Added
 - App Expo SDK 58 con arquitectura hexagonal y DDD: onboarding, ventas, gastos, inventario, reportes y Flor.

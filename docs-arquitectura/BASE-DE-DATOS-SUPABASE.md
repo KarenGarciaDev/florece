@@ -8,6 +8,7 @@ Supabase ofrece PostgreSQL, autenticación y una API REST. La app usa `supabase-
 |---|---|
 | `supabase/migrations/001_initial_schema.sql` | 8 tablas, índices, políticas RLS y la función `guardar_extraccion_tiktok` |
 | `supabase/migrations/002_precio_inventario.sql` | Columna `inventario.precio_cents` |
+| `supabase/migrations/003_mejoras_inventario_proveedores.sql` | `proveedores.dia_visita` y `monto_pagar_cents`; fecha de ingreso en `inventario.updated_at` |
 
 Se ejecutan en ese orden.
 
@@ -69,6 +70,8 @@ erDiagram
     text nombre
     text insumo
     text telefono
+    text dia_visita
+    bigint monto_pagar_cents
     text notas
     timestamptz created_at
   }
@@ -132,6 +135,7 @@ erDiagram
 | TikTok opcional | `tiktok_username` admite nulo |
 | Montos positivos en centavos | `total_cents bigint check (> 0)`, `precio_cents` |
 | Cantidades no negativas | `inventario.cantidad`, `minimo` |
+| Deuda con proveedor no negativa | `proveedores.monto_pagar_cents` |
 | Veredictos y fuentes cerrados | `auditorias_benford` |
 | Un video no se repite por captura | `unique (extraccion_id, video_id)` |
 | Un video pertenece al mismo negocio que su captura | FK compuesta `(extraccion_id, negocio_id)` |
@@ -155,7 +159,7 @@ using (exists (select 1 from public.negocios n
 - `with check` controla qué filas se pueden insertar o dejar tras un cambio.
 - `(select auth.uid())` se evalúa una vez por consulta, no una vez por fila.
 
-La app inicia una **sesión anónima** (hay que activar *Anonymous sign-ins*): cada instalación tiene su propio `auth.uid()` y solo ve sus datos. Si se cierra la sesión, no se puede recuperar.
+La app inicia una **sesión anónima** (hay que activar *Anonymous sign-ins*): cada instalación tiene su propio `auth.uid()` y solo ve sus datos. La app no cierra esa sesión: un mismo usuario puede tener varios negocios y cambiar entre ellos. Cuál está activo se guarda en el dispositivo. Si se borran los datos del navegador o la app, la sesión no se puede recuperar.
 
 ## 5. Función transaccional
 
@@ -204,7 +208,7 @@ flowchart TD
 | Sin `.env` | Todo se guarda en el teléfono y funciona sin conexión |
 | Con Supabase y sin red | Ventas, gastos, inventario y proveedores **no** están disponibles; la última captura de TikTok sí, desde la copia local |
 
-No hay sincronización entre ambos modos: los datos locales no se suben al configurar Supabase. El almacenamiento local usa las mismas filas que los mappers, con claves `florece:ventas`, `florece:gastos`, etc.
+No hay sincronización entre ambos modos: los datos locales no se suben al configurar Supabase. El almacenamiento local usa las mismas filas que los mappers, con claves `florece:negocios`, `florece:ventas`, `florece:gastos`, etc.
 
 Una diferencia: en Supabase cada cambio de auditoría añade una fila (queda historial); en local se conserva solo la última por fuente.
 

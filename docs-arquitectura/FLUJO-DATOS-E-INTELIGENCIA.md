@@ -122,11 +122,32 @@ sequenceDiagram
 
 Una anomalía **no prueba fraude**. Un negocio pequeño con precios fijos, montos redondeados o rangos estrechos se aleja de Benford de forma legítima. El inventario es la fuente menos adecuada: pocas existencias y cantidades muy parecidas.
 
-## 5. Flor
+## 5. Alertas
+
+`ObtenerPanelUseCase` las calcula con `generarAlertas` cada vez que se carga un panel. No se guardan: existen mientras se cumple la condición.
+
+```mermaid
+flowchart LR
+  D["Movimientos, inventario<br/>y proveedores"] --> G["generarAlertas"]
+  G --> C["Campana"]
+  G --> N{"¿Alerta nueva?"}
+  N -->|Sí| B["Banner 4 s"]
+```
+
+| Alerta | Condición |
+|---|---|
+| Gastos mayores que ventas | Ventas de hoy menos gastos de hoy < 0 |
+| Pago a proveedor | Monto > 0 y la visita es en 2 días o menos, o la fecha ya pasó |
+| Stock bajo | Cantidad ≤ mínimo |
+| Revisar registros | Benford: `revisar` o `anomalia` |
+
+El día de visita puede ser un día de la semana o una fecha `dd/mm` o `dd/mm/aaaa`. Para dar un pago por hecho, se deja el monto vacío.
+
+## 6. Flor
 
 `ConsultarAsistenteUseCase` arma el contexto (tipo de negocio, totales del día, productos por reponer, proveedores, auditorías y Big Five si existe) y lo entrega a `AsistenteIAPort`. El adaptador actual responde por **reglas** (palabras clave): no usa un modelo de lenguaje ni red.
 
-## 6. Preguntas y respuestas para la defensa
+## 7. Preguntas y respuestas para la defensa
 
 **¿Por qué arquitectura hexagonal en una app pequeña?**
 Porque hay tres dependencias que cambian: la base de datos, el origen de datos sociales y la asistente. Con puertos se sustituyen sin tocar las reglas, y el dominio se prueba sin teléfono. El costo es más archivos.

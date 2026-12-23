@@ -45,9 +45,9 @@ TypeScript puro: sin React, Expo ni Supabase. Aquí viven las reglas que seguir�
 | `UsuarioNegocio` | Entidad (raíz) | Nombre obligatorio, tipo válido, `aceptoTerminos` debe ser `true`, TikTok opcional y con formato válido |
 | `Venta` | Entidad | Concepto, cantidad entera ≥ 1, total > 0 |
 | `Gasto` | Entidad | Concepto y total > 0 |
-| `Inventario` | Entidad | Sin cantidades negativas; solo se venden productos con precio y stock |
-| `Proveedor` | Entidad | Nombre, insumo y teléfono válido |
-| `Alerta` | Modelo derivado | Se genera del stock bajo y de las auditorías |
+| `Inventario` | Entidad | Sin cantidades negativas; solo se venden productos con precio y stock; mismo nombre = misma existencia; guarda la fecha del último ingreso |
+| `Proveedor` | Entidad | Nombre, insumo, teléfono válido, día de visita reconocible y monto ≥ 0 |
+| `Alerta` | Modelo derivado | Se genera de stock bajo, ganancia negativa, pagos próximos y auditorías |
 | `DatosSociales` | Modelo de datos | Perfil y publicaciones capturadas |
 | `Dinero` | Value Object | Centavos enteros, inmutable |
 | `PerfilBigFive` | Value Object | 5 puntajes enteros de 0 a 100, o `pendiente` |
@@ -64,7 +64,8 @@ Los **casos de uso** orquestan: piden datos a los puertos, delegan las reglas al
 | `RegistrarNegocioUseCase` | Crea y guarda el negocio; lanza el análisis sin esperarlo |
 | `RegistrarVentaUseCase` | Busca el producto, descuenta stock, guarda la venta y audita. Las ventas van en cola |
 | `RegistrarGastoUseCase` | Convierte el texto a `Dinero`, guarda y audita |
-| `GuardarInventarioUseCase` | Crea o actualiza una existencia |
+| `GuardarInventarioUseCase` | Registra un ingreso: suma al stock si el nombre ya existe. Los ingresos van en cola |
+| `VincularTikTokUseCase` | Vincula la cuenta después del registro y lanza el análisis |
 | `ObtenerPanelUseCase` | Totales por periodo, producto top, auditorías y alertas |
 | `SincronizarAuditoriasUseCase` | Recalcula Benford y guarda solo lo que cambió |
 | `AnalizarPerfilTikTokUseCase` | Scraper → Big Five → persistencia |
@@ -98,6 +99,9 @@ Adaptador primario: es quien inicia las acciones.
 - `screens/`: una por vista.
 - `hooks/`: conectan las pantallas con los casos de uso (`useNegocio`, `usePanel`, `usePosicionamiento`, `useAsistente`).
 - `design-system/`: `tokens.ts`, `atoms`, `molecules`, `organisms` (Atomic Design) y los proveedores de tema y accesibilidad.
+- `responsive.ts`: desde 768 px cambia la disposición (barra lateral, cuadrículas, formularios centrados).
+- `useAlertas`: muestra como banner cada alerta nueva.
+- `public/index.html`: declara el idioma y desactiva el traductor del navegador, que alteraba palabras e impedía actualizar la pantalla.
 
 ### 3.6 Raíz de composición (`src/bootstrap/container.ts`)
 

@@ -14,17 +14,18 @@ Una aplicación multiplataforma (iOS, Android y web) para pequeños negocios: pa
 | Módulo | Qué hace |
 |---|---|
 | **Onboarding en 2 pasos** | Paso 1: tipo y nombre del negocio. Paso 2: usuario de TikTok (opcional) y aceptación de términos (obligatoria) |
+| **Diseño adaptable** | Menos de 768 px: barra inferior y carrusel. Desde 768 px: barra lateral y cuadrículas de 4 columnas |
 | **Tema dinámico** | Colores de botones, acentos y fondos según el tipo de negocio |
-| **Inicio** | Ventas y gastos de hoy, ganancia estimada, producto más vendido y últimas ventas |
+| **Inicio** | Carrusel (o cuadrícula) con ventas, gastos, ganancia y producto más vendido; últimas ventas |
 | **Ventas** | Se elige un producto del inventario y la cantidad; el total se calcula solo y el stock se descuenta |
 | **Gastos** | Concepto y monto |
-| **Inventario** | Materia prima y productos, con precio, unidad, mínimo y aviso de stock bajo |
-| **Proveedores** | Nombre, insumo, teléfono y notas |
+| **Inventario** | Registro de ingresos: un nombre repetido suma stock y actualiza la fecha. La lista es de solo lectura |
+| **Proveedores** | Nombre, insumo, teléfono, día de visita, monto a pagar y notas |
 | **Asistente Flor** | Responde sobre reposición, proveedores, auditoría, ideas y resumen del día |
-| **Posicionamiento** | Métricas de TikTok, videos con más vistas y Big Five, analizados en segundo plano |
-| **Reportes** | Ingresos, gastos y ganancia por día, semana, mes o año, más la auditoría de Benford |
-| **Notificaciones** | Alertas de stock bajo y de registros que conviene revisar |
-| **Configuración** | Tamaño de texto (100 %, 115 %, 130 %) y cierre de sesión |
+| **Posicionamiento** | Métricas de TikTok, videos con más vistas y Big Five, en segundo plano. La pestaña solo aparece con TikTok vinculado |
+| **Informes** | Ingresos, gastos y ganancia por día, semana, mes o año, más la auditoría de Benford |
+| **Notificaciones** | Banner de 4 segundos y campana: stock bajo, gastos mayores que ventas, pago a proveedor en 2 días o menos y registros por revisar |
+| **Configuración** | Tamaño de texto (100 %, 115 %, 130 %), vincular TikTok y cambiar o crear negocios |
 
 ## Stack tecnológico
 
@@ -149,6 +150,7 @@ Sin archivo `.env` la app funciona completa (salvo el análisis de TikTok) y gua
 2. En **SQL Editor** ejecuta, en este orden:
    1. `supabase/migrations/001_initial_schema.sql`
    2. `supabase/migrations/002_precio_inventario.sql`
+   3. `supabase/migrations/003_mejoras_inventario_proveedores.sql`
 3. En **Authentication**, activa **Anonymous sign-ins**.
 4. Crea el archivo de entorno:
 
@@ -250,5 +252,6 @@ $env:PYTHONPATH = "src"
 - Se registran proveedores, pero no deudas.
 - El Big Five es una estimación orientativa por palabras clave, no un test psicométrico.
 - Con Supabase configurado, ventas, gastos e inventario necesitan conexión.
-- No hay usuario y contraseña: la sesión es anónima y, al cerrarla, no se puede volver a ese negocio.
+- No hay usuario y contraseña: los negocios quedan ligados al navegador o teléfono donde se crearon.
+- La materia prima solo suma ingresos; todavía no hay forma de registrar su consumo.
 - Los términos y condiciones son un borrador sin revisión legal.
