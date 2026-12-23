@@ -38,6 +38,8 @@ export interface PanelNegocio {
   totalGastos: Dinero;
   ganancia: Dinero;
   topProducto: { concepto: string; unidades: number; total: Dinero } | null;
+  /** Hasta 3 productos o servicios del período, por unidades. */
+  masVendidos: { concepto: string; unidades: number; total: Dinero }[];
   auditorias: ResultadoBenford[];
   alertas: Alerta[];
 }

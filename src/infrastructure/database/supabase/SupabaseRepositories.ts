@@ -9,6 +9,7 @@ import { Venta } from '../../../core/domain/Venta';
 import { ExtraccionRepository } from '../../../core/ports/ExtraccionRepository';
 import { MovimientoRepository } from '../../../core/ports/MovimientoRepository';
 import { NegocioRepository } from '../../../core/ports/NegocioRepository';
+import { RecuperacionPort } from '../../../core/ports/RecuperacionPort';
 import { CLAVE_ACTIVO, KeyValueStore } from '../local/KeyValueStore';
 import { ConSesion } from './client';
 import { AuditoriaMapper, ExtraccionMapper, GastoMapper, InventarioMapper, NegocioMapper, ProveedorMapper, VentaMapper } from './mappers';
@@ -123,5 +124,27 @@ export class SupabaseExtraccionRepository implements ExtraccionRepository {
       p: ExtraccionMapper.toPersistence(negocioId, extraccion),
     });
     verificar(error);
+  }
+}
+
+/** Funciones SQL de la migración 006; el detalle técnico no llega al usuario. */
+export class SupabaseRecuperacion implements RecuperacionPort {
+  constructor(private readonly db: ConSesion) {}
+
+  private async llamar(funcion: string, parametros: object): Promise<string | null> {
+    const { data, error } = await (await this.db()).rpc(funcion, parametros);
+    if (error) {
+      console.warn('Recuperación:', error.message);
+      throw new Error('No pudimos completar la recuperación en este momento, inténtalo más tarde.');
+    }
+    return data as string | null;
+  }
+
+  async crearCodigo(negocioId: string): Promise<string> {
+    return (await this.llamar('crear_codigo_recuperacion', { p_negocio: negocioId }))!;
+  }
+
+  recuperar(nombre: string, codigo: string) {
+    return this.llamar('recuperar_negocio', { p_nombre: nombre, p_codigo: codigo });
   }
 }

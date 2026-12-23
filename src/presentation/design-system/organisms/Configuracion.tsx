@@ -6,6 +6,7 @@ import { useNegocio } from '../../hooks/useNegocio';
 import { etiquetaNegocio } from '../../../core/domain/UsuarioNegocio';
 import { Boton, Campo, Texto } from '../atoms';
 import { BotonIcono, Hoja } from '../molecules';
+import { CodigoDeRecuperacion, RecuperarDatos } from './Recuperacion';
 import { ESCALAS, useAccesibilidad } from '../theme/AccessibilityProvider';
 import { useTema } from '../theme/BusinessThemeProvider';
 import { colors, radius, spacing, TOUCH_MIN } from '../tokens';
@@ -53,6 +54,9 @@ export function Configuracion() {
                 <Boton titulo="Vincular TikTok" deshabilitado={ocupado || !usuario.trim()} onPress={() => ejecutar(async () => { await vincularTikTok(usuario); setUsuario(''); cerrar(); })} />
               </>
             )}
+
+            <CodigoDeRecuperacion negocioId={negocio.id} />
+            <RecuperarDatos onRecuperado={cerrar} />
 
             <Texto variante="accion">Mis negocios</Texto>
             {negocios.map((n) => {

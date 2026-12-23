@@ -16,6 +16,8 @@ import { AnalizadorBigFiveService } from '../src/core/domain/AnalizadorBigFiveSe
 import { AuditorBenfordService } from '../src/core/domain/AuditorBenfordService';
 import { Dinero } from '../src/core/domain/Dinero';
 import { PerfilBigFive } from '../src/core/domain/PerfilBigFive';
+import { RecuperarNegocioUseCase } from '../src/core/application/use-cases/RecuperacionUseCases';
+import { resumirFinanzas } from '../src/core/domain/ResumenFinanciero';
 import { analizarContenido, masIdeas } from '../src/core/domain/InteligenciaContenido';
 import { limpiarNumero } from '../src/core/domain/entradaNumerica';
 import { EJEMPLOS, esRubroDeServicios, etiquetaNegocio, TIPOS_NEGOCIO, UsuarioNegocio } from '../src/core/domain/UsuarioNegocio';
@@ -161,7 +163,9 @@ test('Benford se guarda al registrar, sin duplicar, y Flor lo recibe', async () 
   const flor = new ConsultarAsistenteUseCase(
     new AsistenteFlorLocalAdapter(), new ObtenerPanelUseCase(movimientos, new AuditorBenfordService()), sincronizar,
   );
-  assert.match(await flor.ejecutar(UsuarioNegocio.crear(base), 'auditoría'), /gastos: muestra insuficiente \(1 datos\)/);
+  const respuesta = await flor.ejecutar(UsuarioNegocio.crear(base), 'auditoría');
+  assert.match(respuesta, /pocos registros/);
+  assert.doesNotMatch(respuesta, /benford/i);
 });
 
 test('la venta calcula el total, respeta el stock y solo usa productos del inventario', async () => {
@@ -281,7 +285,7 @@ test('alertas de ganancia negativa y de pago próximo a proveedor', async () => 
   const panel = await new ObtenerPanelUseCase(movimientos, new AuditorBenfordService(), movimientos)
     .ejecutar('1', 'anio', new Date(Date.now()));
   assert.equal(panel.alertas[0].mensaje, 'Tus gastos de hoy superan a tus ventas');
-  const pagos = generarAlertas({ inventario: [], auditorias: [], gananciaHoy: Dinero.cero(), proveedores: await movimientos.listar('1'), ahora: miercoles });
+  const pagos = generarAlertas({ inventario: [], gananciaHoy: Dinero.cero(), proveedores: await movimientos.listar('1'), ahora: miercoles });
   assert.deepEqual(pagos.map((a) => a.mensaje), ['Pago a Molino: $25,50 en 2 días']);
 });
 
@@ -425,4 +429,38 @@ test('la campana guarda el aviso de ideas solo si hay videos', async () => {
   await extracciones.guardar('1', { datos: mapearRespuesta('luna', json(['Hola'])).datos, modo: 'en_vivo', analizadoEl: new Date() });
   const [aviso] = (await panel.ejecutar('1', 'hoy')).alertas;
   assert.deepEqual([aviso.tipo, aviso.mensaje], ['contenido', 'Flor tiene 3 ideas nuevas para tu próximo video']);
+});
+
+test('informes: margen, más vendidos y avisos sin auditorías a la vista', async () => {
+  const movimientos = new LocalMovimientoRepository(memoriaStore());
+  const inventario = new GuardarInventarioUseCase(movimientos, generarUuid);
+  const pan = await inventario.ejecutar('1', { nombre: 'Pan', categoria: 'producto', cantidad: 100, unidad: 'u', precio: '1' });
+  const vender = new RegistrarVentaUseCase(movimientos, generarUuid);
+  for (let i = 0; i < 40; i++) await vender.ejecutar('1', { productoId: pan.id, cantidad: 1 });
+  await new RegistrarGastoUseCase(movimientos, generarUuid).ejecutar('1', { concepto: 'Harina', total: '30' });
+  const panel = await new ObtenerPanelUseCase(movimientos, new AuditorBenfordService()).ejecutar('1', 'hoy');
+  // Benford marca los precios fijos, pero no genera avisos.
+  assert.equal(panel.auditorias[0].veredicto, 'anomalia');
+  assert.deepEqual(panel.alertas, []);
+  const resumen = resumirFinanzas(panel);
+  assert.deepEqual([resumen.margen, panel.masVendidos[0].unidades, resumen.avisos], [25, 40, ['Todo en orden por ahora.']]);
+  await new RegistrarGastoUseCase(movimientos, generarUuid).ejecutar('1', { concepto: 'Horno', total: '50' });
+  const perdida = resumirFinanzas(await new ObtenerPanelUseCase(movimientos, new AuditorBenfordService()).ejecutar('1', 'hoy'));
+  assert.match(perdida.avisos[0], /\$40,00 más/);
+});
+
+test('recuperar exige nombre y código, y activa solo lo que el puerto entrega', async () => {
+  const negocios = new LocalNegocioRepository(memoriaStore());
+  const luna = UsuarioNegocio.crear(base);
+  await negocios.guardar(luna);
+  const pedidos: string[] = [];
+  const caso = new RecuperarNegocioUseCase({
+    crearCodigo: async () => '',
+    recuperar: async (_nombre, codigo) => (pedidos.push(codigo), codigo === 'A1B2C3D4E5F6' ? luna.id : null),
+  }, negocios);
+  await assert.rejects(caso.ejecutar('Panadería Luna', ''), /12 caracteres/);
+  assert.equal(pedidos.length, 0);
+  await assert.rejects(caso.ejecutar('Panadería Luna', 'ffff-ffff-ffff'), /No encontramos/);
+  assert.equal((await caso.ejecutar('  panadería luna ', 'a1b2-c3d4-e5f6')).id, luna.id);
+  assert.equal((await negocios.obtener())?.id, luna.id);
 });

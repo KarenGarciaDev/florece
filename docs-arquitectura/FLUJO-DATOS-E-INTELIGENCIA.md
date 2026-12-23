@@ -7,8 +7,8 @@
 | **Volumen** | ¿Cuánto? | Videos y comentarios extraídos (`videos_extraidos`, `comentarios_extraidos`) e historial de movimientos |
 | **Velocidad** | ¿Qué tan rápido? | Duración y fecha de cada captura (`duracion_ms`, `capturado_el`); análisis en segundo plano |
 | **Variedad** | ¿De qué tipos? | Perfil, descripciones, hashtags, comentarios, métricas numéricas y registros contables (`tipos_de_dato`) |
-| **Veracidad** | ¿Se puede confiar? | Benford sobre ventas, gastos e inventario; comprobación del autor de cada video; origen y fecha visibles |
-| **Valor** | ¿Para qué sirve? | Perfil Big Five, alertas, reportes y recomendaciones de Flor |
+| **Veracidad** | ¿Se puede confiar? | Benford sobre ventas, gastos e inventario; comprobación del autor de cada video; origen y fecha guardados |
+| **Valor** | ¿Para qué sirve? | Ideas de contenido, alertas, informes y respuestas de Flor |
 
 **Aclaración honesta:** son datos pequeños (máximo 12 videos por consulta; la app pide 10). El proyecto ilustra las 5 dimensiones, no opera a escala de Big Data.
 
@@ -75,7 +75,9 @@ Las peticiones envían cabeceras de navegador. Estas medidas reducen la carga, p
 
 `analizarContenido` (dominio) produce tres bloques: el video más visto con posibles razones, lo que pide el público y tres ideas para grabar según el rubro. Se ven en «Ver consejos de Flor» y se anuncian con un aviso. Los pedidos salen de los comentarios cuando se pueden ver; en la práctica la vista pública no suele mostrarlos y entonces se usan los temas repetidos, indicándolo en pantalla. El Big Five solo ajusta el estilo sugerido: no se muestra.
 
-## 3. Big Five
+## 3. Big Five (interno)
+
+Se calcula y guarda, pero no se muestra: elige el tono de las ideas de video («Cómo grabarlo») y un consejo de Flor, sin nombrar rasgos.
 
 | Rasgo | Señales de ejemplo en las publicaciones |
 |---|---|
@@ -89,7 +91,9 @@ Puntaje de un rasgo = `100 × textos con la señal / total de textos`. Se necesi
 
 Es un análisis léxico orientativo del **estilo de comunicación del negocio**, no un test psicométrico ni una evaluación de una persona.
 
-## 4. Veracidad: la Ley de Benford
+## 4. Veracidad: la Ley de Benford (interno)
+
+Se calcula sobre todo el historial y se guarda en `auditorias_benford`. No aparece en Informes ni en la campana: solo da contexto a Flor, que si se le pregunta sugiere revisar registros en lenguaje sencillo.
 
 En muchos conjuntos de datos que abarcan varios órdenes de magnitud, el primer dígito no es uniforme: el 1 aparece mucho más que el 9.
 
@@ -154,16 +158,20 @@ flowchart LR
 |---|---|
 | Gastos mayores que ventas | Ventas de hoy menos gastos de hoy < 0 |
 | Pago a proveedor | Monto > 0 y la visita es en 2 días o menos, o la fecha ya pasó |
-| Stock bajo | Cantidad ≤ mínimo |
-| Revisar registros | Benford: `revisar` o `anomalia` |
+| Stock bajo | Producto o materia prima con cantidad ≤ mínimo (los servicios no) |
+| Ideas nuevas | Hay una captura de TikTok con videos; se anuncia una vez |
 
 El día de visita puede ser un día de la semana o una fecha `dd/mm` o `dd/mm/aaaa`. Para dar un pago por hecho, se deja el monto vacío.
 
 ## 6. Flor
 
-`ConsultarAsistenteUseCase` arma el contexto (tipo de negocio, totales del día, productos por reponer, proveedores, auditorías y Big Five si existe) y lo entrega a `AsistenteIAPort`. El adaptador actual responde por **reglas** (palabras clave): no usa un modelo de lenguaje ni red.
+`ConsultarAsistenteUseCase` arma el contexto (rubro, totales del día, productos por reponer, proveedores, auditorías y Big Five si existe) y lo entrega a `AsistenteIAPort`. El adaptador actual responde por **reglas** (palabras clave): no usa un modelo de lenguaje ni red.
 
-## 7. Preguntas y respuestas para la defensa
+## 7. Informes
+
+`resumirFinanzas` calcula, para hoy, semana, mes o año: el **margen** (ganancia / ventas), avisos en lenguaje sencillo (pérdida del período, pagos próximos, stock bajo) y el panel aporta los **3 más vendidos** por unidades.
+
+## 8. Preguntas y respuestas para la defensa
 
 **¿Por qué arquitectura hexagonal en una app pequeña?**
 Porque hay tres dependencias que cambian: la base de datos, el origen de datos sociales y la asistente. Con puertos se sustituyen sin tocar las reglas, y el dominio se prueba sin teléfono. El costo es más archivos.
@@ -183,6 +191,12 @@ Con RLS: PostgreSQL solo entrega filas cuyo negocio pertenece a `auth.uid()`. La
 **¿Es legal y ético el scraping?**
 Solo se leen datos públicos del usuario que el propio negocio indica, tras aceptar los términos, sin contraseñas y sin resolver CAPTCHA automáticamente. Aun así, los términos de TikTok restringen el acceso automatizado: es un prototipo académico, y en producción habría que usar su API oficial. Los términos de la app no tienen revisión legal.
 
+**¿Por qué el usuario no ve el Big Five ni Benford?**
+Son señales técnicas que se malinterpretan fácilmente: un puntaje no es un test y una desviación de Benford no prueba fraude. El dueño recibe acciones concretas; los modelos trabajan por detrás.
+
+**¿Cómo recupero mis datos sin contraseña?**
+Con el nombre del negocio y el código de recuperación. El nombre solo no basta porque es público.
+
 **¿Qué pasa si TikTok bloquea la consulta?**
 Se usa la captura CSV del mismo usuario, si existe. Si no, la app muestra un aviso sencillo y el resto sigue funcionando.
 
@@ -199,4 +213,4 @@ Con menos, la prueba chi-cuadrado no es fiable. Incluso con 30, los dígitos alt
 No por escala. Se muestran las 5 V sobre datos pequeños; para escalar harían falta colas de trabajos, varios workers y almacenamiento analítico.
 
 **¿Qué mejorarías?**
-Inicio de sesión real, venta transaccional en la base, sincronización offline, cola de análisis, clave del scraper fuera del cliente y una asistente con modelo de lenguaje detrás del mismo puerto.
+Verificación OTP, venta transaccional en la base, sincronización offline, cola de análisis, clave del scraper fuera del cliente y una asistente con modelo de lenguaje detrás del mismo puerto.

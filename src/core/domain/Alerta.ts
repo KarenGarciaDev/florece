@@ -1,4 +1,3 @@
-import { ResultadoBenford } from './AuditorBenfordService';
 import { Extraccion } from './DatosSociales';
 import { Dinero } from './Dinero';
 import { Inventario } from './Inventario';
@@ -6,7 +5,7 @@ import { DIAS_AVISO_PAGO, diasHastaVisita, Proveedor } from './Proveedor';
 
 export interface Alerta {
   readonly id: string;
-  readonly tipo: 'inventario' | 'auditoria' | 'finanzas' | 'pago' | 'contenido';
+  readonly tipo: 'inventario' | 'finanzas' | 'pago' | 'contenido';
   readonly mensaje: string;
 }
 
@@ -29,7 +28,6 @@ export function avisoDeContenido(negocioId: string, extraccion: Extraccion | nul
 
 export function generarAlertas(datos: {
   inventario: readonly Inventario[];
-  auditorias: readonly ResultadoBenford[];
   /** Ventas menos gastos de HOY. */
   gananciaHoy: Dinero;
   proveedores?: readonly Proveedor[];
@@ -43,8 +41,5 @@ export function generarAlertas(datos: {
   const existencias: Alerta[] = datos.inventario
     .filter((item) => item.bajoMinimo)
     .map((item) => ({ id: item.id, tipo: 'inventario', mensaje: `Queda poco de ${item.nombre}: ${item.cantidad} ${item.unidad}` }));
-  const revision: Alerta[] = datos.auditorias
-    .filter((a) => a.veredicto === 'revisar' || a.veredicto === 'anomalia')
-    .map((a) => ({ id: `benford-${a.fuente}`, tipo: 'auditoria', mensaje: `Revisa tus registros de ${a.fuente}: no siguen el patrón esperado` }));
-  return [...finanzas, ...pagos, ...existencias, ...revision];
+  return [...finanzas, ...pagos, ...existencias];
 }

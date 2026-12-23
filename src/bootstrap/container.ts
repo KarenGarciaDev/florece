@@ -7,6 +7,7 @@ import { ObtenerPanelUseCase } from '../core/application/use-cases/ObtenerPanelU
 import { AnalizarPerfilTikTokUseCase, ObtenerUltimaExtraccionUseCase } from '../core/application/use-cases/PerfilUseCases';
 import { GuardarInventarioUseCase, RegistrarGastoUseCase, RegistrarVentaUseCase } from '../core/application/use-cases/RegistrarMovimientos';
 import { GuardarProveedorUseCase, ListarProveedoresUseCase } from '../core/application/use-cases/ProveedorUseCases';
+import { RecuperarNegocioUseCase } from '../core/application/use-cases/RecuperacionUseCases';
 import { RegistrarNegocioUseCase, VincularTikTokUseCase } from '../core/application/use-cases/RegistrarNegocioUseCase';
 import { SincronizarAuditoriasUseCase } from '../core/application/use-cases/SincronizarAuditoriasUseCase';
 import { AnalizadorBigFiveService } from '../core/domain/AnalizadorBigFiveService';
@@ -15,7 +16,7 @@ import { AsistenteFlorLocalAdapter } from '../infrastructure/ai/AsistenteFlorLoc
 import { ExtraccionConRespaldo } from '../infrastructure/database/ExtraccionConRespaldo';
 import { LocalExtraccionRepository, LocalMovimientoRepository, LocalNegocioRepository } from '../infrastructure/database/local/LocalRepositories';
 import { crearClienteSupabase } from '../infrastructure/database/supabase/client';
-import { SupabaseExtraccionRepository, SupabaseMovimientoRepository, SupabaseNegocioRepository } from '../infrastructure/database/supabase/SupabaseRepositories';
+import { SupabaseExtraccionRepository, SupabaseMovimientoRepository, SupabaseNegocioRepository, SupabaseRecuperacion } from '../infrastructure/database/supabase/SupabaseRepositories';
 import { HttpTikTokScraperAdapter } from '../infrastructure/scrapers/HttpTikTokScraperAdapter';
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
@@ -46,7 +47,15 @@ export const avisosVistos = {
   marcar: (id: string) => AsyncStorage.setItem(`florece:aviso:${id}`, '1'),
 };
 
+const puertoRecuperacion = db ? new SupabaseRecuperacion(db) : null;
+const recuperarNegocio = puertoRecuperacion && new RecuperarNegocioUseCase(puertoRecuperacion, negocios);
+
 export const casosDeUso = {
+  /** null sin Supabase: los datos solo existen en este dispositivo. */
+  recuperacion: puertoRecuperacion && recuperarNegocio && {
+    crearCodigo: (negocioId: string) => puertoRecuperacion.crearCodigo(negocioId),
+    recuperar: (nombre: string, codigo: string) => recuperarNegocio.ejecutar(nombre, codigo),
+  },
   negocios,
   analisis,
   registrarNegocio: new RegistrarNegocioUseCase(negocios, generarUuid, analisis),

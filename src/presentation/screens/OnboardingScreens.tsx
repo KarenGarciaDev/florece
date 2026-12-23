@@ -7,6 +7,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { casosDeUso } from '../../bootstrap/container';
 import { EJEMPLOS, ETIQUETAS_NEGOCIO, TIPOS_NEGOCIO, TipoNegocio } from '../../core/domain/UsuarioNegocio';
 import { Boton, Campo, Texto } from '../design-system/atoms';
+import { avisar } from '../design-system/dialogo';
+import { RecuperarDatos } from '../design-system/organisms/Recuperacion';
 import { Hoja, logo } from '../design-system/molecules';
 import { Pantalla } from '../design-system/organisms/Pantalla';
 import { BusinessThemeProvider, useTema } from '../design-system/theme/BusinessThemeProvider';
@@ -35,6 +37,7 @@ export function BienvenidaScreen({ navigation }: NativeStackScreenProps<Onboardi
         {negocios.map((n) => (
           <Boton key={n.id} variante="suave" titulo={`Entrar a ${n.nombre}`} deshabilitado={ocupado} onPress={() => ejecutar(() => cambiarNegocio(n.id))} />
         ))}
+        <RecuperarDatos />
       </View>
     </SafeAreaView>
   );
@@ -98,7 +101,11 @@ export function TikTokScreen({ route }: NativeStackScreenProps<OnboardingRutas, 
   const { ocupado, ejecutar } = useAccion();
 
   const registrar = (perfilTikTok: string | null) => ejecutar(async () => {
-    setNegocio(await casosDeUso.registrarNegocio.ejecutar({ ...route.params, aceptoTerminos: acepta, perfilTikTok }));
+    const negocio = await casosDeUso.registrarNegocio.ejecutar({ ...route.params, aceptoTerminos: acepta, perfilTikTok });
+    setNegocio(negocio);
+    // Sin la migración 006 el registro sigue igual; el código se puede crear después.
+    const codigo = await casosDeUso.recuperacion?.crearCodigo(negocio.id).catch(() => null);
+    if (codigo) avisar('Guarda tu código de recuperación', `${codigo}\n\nCon él y el nombre de tu negocio puedes recuperar tus datos en otro equipo.`);
   });
 
   return (

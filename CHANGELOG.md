@@ -1,6 +1,10 @@
 # Changelog
 ## [Sin publicar]
 ### Added
+- Recuperación del negocio en otro equipo con su nombre y un código (migración 006).
+- Informes con balance, margen, más vendidos y avisos sencillos.
+- Guías de arquitectura y despliegue ampliadas.
+- La auditoría de Benford deja de mostrarse; sigue calculándose para Flor.
 - Consejos de Flor en una vista aparte, con 3 ideas por rubro y acceso a pedir más.
 - Aviso flotante y en la campana cuando hay ideas nuevas.
 - Ejemplos de inventario, proveedores, gastos y registro según el rubro; los videos sin texto se numeran.

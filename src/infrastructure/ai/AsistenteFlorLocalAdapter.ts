@@ -29,15 +29,18 @@ export class AsistenteFlorLocalAdapter implements AsistenteIAPort {
         ? `Tus proveedores son: ${c.proveedores.join(', ')}. Todavía no registro deudas, así que no sé a quién le debes.`
         : 'Aún no tienes proveedores registrados. Agrégalos en Negocio > Proveedores.';
     }
-    if (/benford|auditor|raro|anomal/.test(p)) {
-      return c.auditorias
-        .map((a) => `${a.fuente}: ${a.veredicto.replace('_', ' ')} (${a.muestra} datos)`)
-        .join('. ') + '. Una diferencia es motivo para revisar, no prueba de fraude.';
+    if (/benford|auditor|raro|anomal|revis/.test(p)) {
+      // La auditoría orienta la respuesta sin nombrar el método.
+      const dudosas = c.auditorias.filter((a) => a.veredicto === 'revisar' || a.veredicto === 'anomalia').map((a) => a.fuente);
+      if (dudosas.length) return `Conviene que revises tus registros de ${dudosas.join(' y ')}. Puede ser algo normal, como precios fijos.`;
+      return c.auditorias.every((a) => a.veredicto === 'muestra_insuficiente')
+        ? 'Todavía tienes pocos registros para revisarlos. Sigue anotando tus ventas y gastos.'
+        : 'No veo nada que llame la atención en tus registros.';
     }
     if (/mejor|crecer|idea/.test(p)) {
       const ideas = [`Para tu negocio de ${c.rubro.toLowerCase()}, identifica tu producto más vendido y dale visibilidad.`];
       if (c.porReponer.length) ideas.push('Repón a tiempo para no perder ventas.');
-      if (c.auditorias.some((a) => a.veredicto === 'anomalia')) ideas.push('Revisa los registros que la auditoría marcó.');
+      if (c.auditorias.some((a) => a.veredicto === 'anomalia')) ideas.push('Revisa que tus ventas y gastos estén bien anotados.');
       const puntajes = c.bigFive?.puntajes;
       if (puntajes) {
         const bajo = RASGOS.filter((r) => r !== 'neuroticismo').sort((a, b) => puntajes[a] - puntajes[b])[0] as keyof typeof CONSEJOS;

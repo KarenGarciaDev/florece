@@ -15,14 +15,14 @@ export function inicioDelPeriodo(periodo: Periodo, ahora: Date): Date {
   return inicio;
 }
 
-function topProducto(ventas: Venta[]): PanelNegocio['topProducto'] {
+function masVendidos(ventas: Venta[]): PanelNegocio['masVendidos'] {
   const grupos = new Map<string, { concepto: string; unidades: number; total: Dinero }>();
   for (const v of ventas) {
     const clave = v.concepto.toLowerCase();
     const previo = grupos.get(clave) ?? { concepto: v.concepto, unidades: 0, total: Dinero.cero() };
     grupos.set(clave, { concepto: previo.concepto, unidades: previo.unidades + v.cantidad, total: previo.total.sumar(v.total) });
   }
-  return [...grupos.values()].sort((a, b) => b.unidades - a.unidades)[0] ?? null;
+  return [...grupos.values()].sort((a, b) => b.unidades - a.unidades).slice(0, 3);
 }
 
 export class ObtenerPanelUseCase {
@@ -53,13 +53,15 @@ export class ObtenerPanelUseCase {
     const sumarDesdeHoy = (filas: readonly { fecha: Date; total: Dinero }[]) =>
       filas.filter((f) => f.fecha >= hoy).reduce((s, f) => s.sumar(f.total), Dinero.cero());
     const gananciaHoy = sumarDesdeHoy(todasVentas).restar(sumarDesdeHoy(todosGastos));
+    const ranking = masVendidos(ventas);
     const novedad = avisoDeContenido(negocioId, extraccion);
     return {
       ventas, gastos, inventario, totalVentas, totalGastos,
       ganancia: totalVentas.restar(totalGastos),
-      topProducto: topProducto(ventas),
+      topProducto: ranking[0] ?? null,
+      masVendidos: ranking,
       auditorias,
-      alertas: [...generarAlertas({ inventario, auditorias, gananciaHoy, proveedores, ahora }), ...(novedad ? [novedad] : [])],
+      alertas: [...generarAlertas({ inventario, gananciaHoy, proveedores, ahora }), ...(novedad ? [novedad] : [])],
     };
   }
 

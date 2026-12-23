@@ -6,13 +6,15 @@ Supabase ofrece PostgreSQL, autenticación y una API REST. La app usa `supabase-
 
 | Migración | Contenido |
 |---|---|
-| `supabase/migrations/001_initial_schema.sql` | 8 tablas, índices, políticas RLS y la función `guardar_extraccion_tiktok` |
+| `supabase/migrations/001_initial_schema.sql` | 8 tablas base, índices, políticas RLS y la función `guardar_extraccion_tiktok` |
 | `supabase/migrations/002_precio_inventario.sql` | Columna `inventario.precio_cents` |
 | `supabase/migrations/003_mejoras_inventario_proveedores.sql` | `proveedores.dia_visita` y `monto_pagar_cents`; fecha de ingreso en `inventario.updated_at` |
 | `supabase/migrations/004_servicios_catalogo.sql` | `inventario.es_servicio` y `negocios.tipo_negocio_otro` |
 | `supabase/migrations/005_perfil_tiktok.sql` | Avatar y nombre en `tiktok_extracciones`; tabla `perfiles_big_five` |
 
-Se ejecutan en ese orden.
+| `supabase/migrations/006_recuperacion_negocio.sql` | Tabla `codigos_recuperacion` y funciones de recuperación |
+
+Se ejecutan en ese orden. En total quedan **10 tablas**. De la 003 en adelante se pueden repetir sin error.
 
 ## 2. Diagrama Entidad-Relación
 
@@ -26,6 +28,21 @@ erDiagram
   NEGOCIOS ||--o{ AUDITORIAS_BENFORD : audita
   NEGOCIOS ||--o{ TIKTOK_EXTRACCIONES : analiza
   TIKTOK_EXTRACCIONES ||--o{ TIKTOK_VIDEOS : contiene
+  NEGOCIOS ||--o| PERFILES_BIG_FIVE : resume
+  NEGOCIOS ||--o| CODIGOS_RECUPERACION : protege
+
+  PERFILES_BIG_FIVE {
+    uuid negocio_id PK
+    uuid extraccion_id FK
+    text origen
+    jsonb puntajes
+    timestamptz updated_at
+  }
+  CODIGOS_RECUPERACION {
+    uuid negocio_id PK
+    text codigo_hash
+    timestamptz created_at
+  }
 
   AUTH_USERS {
     uuid id PK
@@ -35,6 +52,7 @@ erDiagram
     uuid owner_id FK
     text business_name
     text business_type
+    text tipo_negocio_otro "nullable"
     boolean accepted_terms
     text tiktok_username "nullable"
     jsonb big_five "nullable"
@@ -64,6 +82,7 @@ erDiagram
     text unidad
     numeric minimo
     bigint precio_cents "nullable"
+    boolean es_servicio
     timestamptz updated_at
   }
   PROVEEDORES {
@@ -105,6 +124,8 @@ erDiagram
     integer duracion_ms
     jsonb tipos_de_dato
     jsonb datos_crudos
+    text nombre_mostrado "nullable"
+    text avatar_url "nullable"
     jsonb big_five
     timestamptz capturado_el
     timestamptz created_at
@@ -145,7 +166,7 @@ erDiagram
 
 ## 4. Row Level Security (RLS)
 
-La clave `anon` es pública: viaja dentro de la app. Lo que protege los datos es **RLS**, que filtra cada fila dentro de la base. Está activo en las 8 tablas.
+La clave `anon` es pública: viaja dentro de la app. Lo que protege los datos es **RLS**, que filtra cada fila dentro de la base. Está activo en las 10 tablas; `codigos_recuperacion` no tiene políticas, así que solo la tocan las funciones de la migración 006.
 
 ```sql
 -- negocios: solo el dueño
@@ -161,17 +182,47 @@ using (exists (select 1 from public.negocios n
 - `with check` controla qué filas se pueden insertar o dejar tras un cambio.
 - `(select auth.uid())` se evalúa una vez por consulta, no una vez por fila.
 
-La app inicia una **sesión anónima** (hay que activar *Anonymous sign-ins*): cada instalación tiene su propio `auth.uid()` y solo ve sus datos. La app no cierra esa sesión: un mismo usuario puede tener varios negocios y cambiar entre ellos. Cuál está activo se guarda en el dispositivo. Si se borran los datos del navegador o la app, la sesión no se puede recuperar.
+La app inicia una **sesión anónima** (hay que activar *Anonymous sign-ins*): cada instalación tiene su propio `auth.uid()` y solo ve sus datos. La app no cierra esa sesión: un mismo usuario puede tener varios negocios y cambiar entre ellos. Cuál está activo se guarda en el dispositivo. Si se borran los datos del navegador o la app, la sesión se pierde y los datos se traen con el código de recuperación (sección 5).
 
-## 5. Función transaccional
+## 5. Funciones
+
+### Guardado de TikTok
 
 `guardar_extraccion_tiktok(p jsonb)` hace en una sola transacción:
 
 1. Inserta la captura en `tiktok_extracciones`.
 2. Inserta sus videos en `tiktok_videos`.
-3. Actualiza `negocios.big_five` solo si hay una estimación nueva.
+3. Si hay una estimación nueva, actualiza `negocios.big_five` y `perfiles_big_five` (desde la migración 005).
 
 Es `security invoker` (se aplican las políticas RLS de quien llama), usa `search_path = ''` y solo el rol `authenticated` puede ejecutarla.
+
+### Recuperación por nombre y código
+
+```mermaid
+sequenceDiagram
+  participant A as App (equipo nuevo)
+  participant DB as Supabase
+  A->>DB: sesión anónima
+  A->>DB: rpc recuperar_negocio(nombre, código)
+  DB->>DB: compara la huella del código y el nombre normalizado
+  alt coinciden
+    DB->>DB: negocios.owner_id = auth.uid()
+    DB-->>A: id del negocio
+    A->>DB: consultas normales (RLS ya muestra todo)
+  else no coinciden
+    DB-->>A: null
+  end
+```
+
+| Función | Quién | Qué hace |
+|---|---|---|
+| `crear_codigo_recuperacion(uuid)` | El dueño | Genera 12 caracteres, guarda solo su SHA-256 y reemplaza el anterior |
+| `recuperar_negocio(nombre, código)` | Sesión autenticada | Traslada el negocio a quien llama |
+
+- El nombre se compara sin distinguir mayúsculas ni espacios; las tildes sí cuentan.
+- Son `security definer` con `search_path = ''`, porque deben saltar RLS de forma controlada; `anon` no puede ejecutarlas.
+- Todos los datos (ventas, gastos, inventario, proveedores y TikTok) siguen al negocio porque sus políticas miran al dueño.
+- Es un **traslado**: el equipo anterior deja de ver ese negocio. El código sigue sirviendo hasta crear otro.
 
 ## 6. Mappers: `toDomain` y `toPersistence`
 
@@ -191,6 +242,7 @@ export const VentaMapper = {
 | `nombre`, `tipoNegocio` | `business_name`, `business_type` |
 | `aceptoTerminos`, `perfilTikTok` | `accepted_terms`, `tiktok_username` |
 | `total: Dinero` | `total_cents: bigint` |
+| `esServicio`, `tipoPersonalizado` | `es_servicio`, `tipo_negocio_otro` |
 | `fecha: Date` | `created_at: timestamptz` |
 
 Como `toDomain` usa `crear(...)`, una fila inválida produce un error en lugar de un objeto corrupto.
