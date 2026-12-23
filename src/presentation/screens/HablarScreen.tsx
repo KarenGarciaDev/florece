@@ -1,0 +1,61 @@
+import { MaterialIcons } from '@expo/vector-icons';
+import { ComponentRef, useRef, useState } from 'react';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Boton, Tarjeta, Texto } from '../design-system/atoms';
+import { Fila } from '../design-system/molecules';
+import { Pantalla } from '../design-system/organisms/Pantalla';
+import { escalar, useAccesibilidad } from '../design-system/theme/AccessibilityProvider';
+import { useTema } from '../design-system/theme/BusinessThemeProvider';
+import { colors, radius, spacing, typography } from '../design-system/tokens';
+import { useAsistente } from '../hooks/useAsistente';
+
+const PREGUNTAS = ['¿Qué necesito comprar?', '¿A quién debo pagar?', '¿Cómo puedo mejorar mi negocio?'];
+
+export function HablarScreen() {
+  const tema = useTema();
+  const { escala } = useAccesibilidad();
+  const { negocio, conversacion, ocupado, preguntar } = useAsistente();
+  const [texto, setTexto] = useState('');
+  const entrada = useRef<ComponentRef<typeof TextInput>>(null);
+
+  const enviar = () => {
+    void preguntar(texto);
+    setTexto('');
+  };
+
+  return (
+    <Pantalla saludo={negocio.nombre}>
+      <View style={{ alignItems: 'center', gap: spacing.sm }}>
+        <Texto variante="seccion">Hola, soy Flor ✨</Texto>
+        <Texto variante="detalle" color={colors.texto}>¿En qué puedo ayudarte hoy?</Texto>
+        <Pressable accessibilityRole="button" accessibilityLabel="Preguntar a Flor" onPress={() => entrada.current?.focus()} style={[styles.halo, { backgroundColor: tema.suave }]}>
+          <View style={[styles.micro, { backgroundColor: tema.acento }]}>
+            <MaterialIcons name="mic-none" size={32} color={colors.blanco} />
+          </View>
+        </Pressable>
+        <Texto color={colors.texto}>La voz aún no está disponible: escribe o usa el dictado del teclado.</Texto>
+      </View>
+      <TextInput ref={entrada} accessibilityLabel="Tu pregunta" placeholder="Escribe tu pregunta" placeholderTextColor="#766c77" value={texto} onChangeText={setTexto} onSubmitEditing={enviar} returnKeyType="send" style={escalar(styles.entrada, escala)} />
+      <Boton titulo="Preguntar" onPress={enviar} deshabilitado={ocupado || !texto.trim()} />
+      {conversacion.map((m, i) => (
+        <Tarjeta key={conversacion.length - i}>
+          <Texto color={colors.texto}>{m.pregunta}</Texto>
+          <Texto variante="cuerpo">{m.respuesta}</Texto>
+        </Tarjeta>
+      ))}
+      <Texto variante="titulo">Preguntas habituales</Texto>
+      {PREGUNTAS.map((p) => (
+        <View key={p} style={[styles.sugerencia, { backgroundColor: tema.suave }]}>
+          <Fila titulo={p} onPress={() => void preguntar(p)} />
+        </View>
+      ))}
+    </Pantalla>
+  );
+}
+
+const styles = StyleSheet.create({
+  halo: { width: 124, height: 124, borderRadius: 62, alignItems: 'center', justifyContent: 'center' },
+  micro: { width: 86, height: 86, borderRadius: 43, alignItems: 'center', justifyContent: 'center' },
+  entrada: { minHeight: 52, borderWidth: 1, borderColor: colors.bordeCampo, borderRadius: radius.campo, backgroundColor: colors.blanco, paddingHorizontal: spacing.md, color: colors.tinta, ...typography.accion },
+  sugerencia: { borderRadius: radius.chip, paddingHorizontal: spacing.md },
+});

@@ -1,0 +1,119 @@
+import { MaterialIcons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import { ReactNode } from 'react';
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useTema } from '../theme/BusinessThemeProvider';
+import { colors, radius, spacing, TOUCH_MIN } from '../tokens';
+import { Texto } from '../atoms';
+
+export const logo = require('../../../../assets/figma/logo.png');
+
+export function Marca() {
+  return (
+    <View style={styles.marca}>
+      <Image source={logo} style={{ width: 40, height: 40 }} contentFit="contain" accessible={false} />
+      <Texto variante="logotipo">FLORECE</Texto>
+    </View>
+  );
+}
+
+export function BotonIcono({ icono, etiqueta, onPress }: {
+  icono: keyof typeof MaterialIcons.glyphMap; etiqueta: string; onPress: () => void;
+}) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={etiqueta} onPress={onPress} style={styles.icono}>
+      <MaterialIcons name={icono} size={26} color={colors.tinta} />
+    </Pressable>
+  );
+}
+
+export function Fila({ titulo, detalle, valor, inicio, onPress }: {
+  titulo: string; detalle?: string; valor?: string; inicio?: ReactNode; onPress?: () => void;
+}) {
+  const tema = useTema();
+  return (
+    <Pressable accessibilityRole={onPress ? 'button' : undefined} disabled={!onPress} onPress={onPress} style={styles.fila}>
+      {inicio}
+      <View style={{ flex: 1 }}>
+        <Texto variante="accion">{titulo}</Texto>
+        {detalle ? <Texto variante="detalle" color={colors.texto}>{detalle}</Texto> : null}
+      </View>
+      {valor ? <Texto variante="accion" color={tema.acento}>{valor}</Texto> : null}
+      {onPress ? <MaterialIcons name="chevron-right" size={24} color={colors.tinta} /> : null}
+    </Pressable>
+  );
+}
+
+export function Segmentos<T extends string>({ opciones, valor, onCambio }: {
+  opciones: readonly { valor: T; titulo: string }[]; valor: T; onCambio: (v: T) => void;
+}) {
+  const tema = useTema();
+  return (
+    <View style={styles.segmentos}>
+      {opciones.map((o) => {
+        const activo = o.valor === valor;
+        return (
+          <Pressable
+            key={o.valor}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: activo }}
+            onPress={() => onCambio(o.valor)}
+            style={[styles.segmento, activo && { backgroundColor: tema.acento }]}
+          >
+            <Texto color={activo ? colors.blanco : colors.tinta} style={{ textAlign: 'center' }}>{o.titulo}</Texto>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+export function Barra({ etiqueta, proporcion, valor, color, apilada }: {
+  etiqueta: string; proporcion: number; valor: string; color?: string; apilada?: boolean;
+}) {
+  const tema = useTema();
+  return (
+    <View style={[styles.barra, apilada && styles.barraApilada]} accessible accessibilityLabel={`${etiqueta}: ${valor}`}>
+      <Texto style={apilada ? undefined : { width: 110, flexShrink: 1 }}>{apilada ? `${etiqueta} · ${valor}` : etiqueta}</Texto>
+      <View style={[styles.pista, apilada && { flex: 0 }]}>
+        <View style={{ width: `${Math.round(Math.min(1, Math.max(0, proporcion)) * 100)}%`, height: 9, backgroundColor: color ?? tema.acento, borderRadius: radius.barra }} />
+      </View>
+      {!apilada && <Texto style={{ minWidth: 62, textAlign: 'right' }}>{valor}</Texto>}
+    </View>
+  );
+}
+
+export function Hoja({ visible, titulo, onCerrar, children }: {
+  visible: boolean; titulo: string; onCerrar: () => void; children: ReactNode;
+}) {
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCerrar} statusBarTranslucent>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+      <SafeAreaView style={styles.fondoModal}>
+        <View style={styles.modal}>
+          <View style={styles.modalCabecera}>
+            <Texto variante="titulo" style={{ flex: 1 }}>{titulo}</Texto>
+            <BotonIcono icono="close" etiqueta="Cerrar" onPress={onCerrar} />
+          </View>
+          <ScrollView style={{ flexShrink: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: spacing.md }}>{children}</ScrollView>
+        </View>
+      </SafeAreaView>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  marca: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  icono: { width: TOUCH_MIN, height: TOUCH_MIN, borderRadius: TOUCH_MIN / 2, backgroundColor: colors.blanco, alignItems: 'center', justifyContent: 'center' },
+  fila: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: TOUCH_MIN, paddingVertical: spacing.sm },
+  segmentos: { flexDirection: 'row', gap: spacing.xs, backgroundColor: colors.blanco, borderRadius: radius.chip, padding: spacing.xxs },
+  segmento: { flex: 1, minHeight: TOUCH_MIN, paddingHorizontal: 2, borderRadius: radius.chip, alignItems: 'center', justifyContent: 'center' },
+  barra: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 28 },
+  barraApilada: { flexDirection: 'column', alignItems: 'stretch', gap: spacing.xxs },
+  pista: { flex: 1, height: 9, backgroundColor: colors.pista, borderRadius: radius.barra },
+  fondoModal: { flex: 1, backgroundColor: '#27213d8a', justifyContent: 'center', padding: spacing.lg },
+  modal: { backgroundColor: colors.crema, borderRadius: radius.modal, padding: spacing.lg, maxHeight: '100%', width: '100%', maxWidth: 448, alignSelf: 'center', gap: spacing.md },
+  modalCabecera: { flexDirection: 'row', alignItems: 'center' },
+});

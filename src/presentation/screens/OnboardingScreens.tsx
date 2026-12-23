@@ -1,0 +1,133 @@
+import { MaterialIcons } from '@expo/vector-icons';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { Image } from 'expo-image';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { casosDeUso } from '../../bootstrap/container';
+import { ETIQUETAS_NEGOCIO, TIPOS_NEGOCIO, TipoNegocio } from '../../core/domain/UsuarioNegocio';
+import { Boton, Campo, Texto } from '../design-system/atoms';
+import { Hoja, logo } from '../design-system/molecules';
+import { Pantalla } from '../design-system/organisms/Pantalla';
+import { BusinessThemeProvider, useTema } from '../design-system/theme/BusinessThemeProvider';
+import { colors, radius, spacing, TOUCH_MIN } from '../design-system/tokens';
+import { useAccion } from '../hooks/useAccion';
+import { useNegocio } from '../hooks/useNegocio';
+
+export type OnboardingRutas = {
+  Bienvenida: undefined;
+  Negocio: undefined;
+  TikTok: { nombre: string; tipoNegocio: TipoNegocio };
+};
+
+export function BienvenidaScreen({ navigation }: NativeStackScreenProps<OnboardingRutas, 'Bienvenida'>) {
+  return (
+    <SafeAreaView style={styles.bienvenida}>
+      <ScrollView contentContainerStyle={styles.centro}>
+        <Texto variante="marca" color={colors.blanco}>FLORECE</Texto>
+        <Image source={logo} style={styles.logo} contentFit="contain" accessibilityLabel="Cerebro con un brote y un tulipán" />
+        <Texto variante="cuerpo" color={colors.blanco} style={styles.lema}>TOMAR ALGO ENTRE TUS MANOS</Texto>
+      </ScrollView>
+      <Boton titulo="Empezar" onPress={() => navigation.navigate('Negocio')} />
+    </SafeAreaView>
+  );
+}
+
+function Progreso({ paso }: { paso: 1 | 2 }) {
+  const tema = useTema();
+  return (
+    <View style={{ alignItems: 'center', gap: spacing.md }}>
+      <Texto variante="accion">Paso {paso} de 2</Texto>
+      <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+        {[1, 2].map((n) => <View key={n} style={[styles.progreso, { backgroundColor: n <= paso ? tema.primario : colors.pista }]} />)}
+      </View>
+    </View>
+  );
+}
+
+export function NegocioScreen({ navigation }: NativeStackScreenProps<OnboardingRutas, 'Negocio'>) {
+  const [tipo, setTipo] = useState<TipoNegocio | null>(null);
+  const [nombre, setNombre] = useState('');
+  const [abierto, setAbierto] = useState(false);
+  return (
+    // El tema cambia en cuanto se elige el tipo de negocio.
+    <BusinessThemeProvider tipoNegocio={tipo ?? undefined}>
+      <Pantalla
+        volver
+        pie={<Boton titulo="Continuar" deshabilitado={!tipo || !nombre.trim()} onPress={() => navigation.navigate('TikTok', { nombre, tipoNegocio: tipo! })} />}
+      >
+        <Progreso paso={1} />
+        <Texto variante="seccion">¿Qué tipo de negocio tienes?</Texto>
+        <Pressable accessibilityRole="button" onPress={() => setAbierto(true)} style={styles.select}>
+          <Texto variante="accion">{tipo ? ETIQUETAS_NEGOCIO[tipo] : 'Seleccione'}</Texto>
+          <MaterialIcons name="expand-more" size={24} color={colors.tinta} />
+        </Pressable>
+        <Texto variante="seccion">¿Cuál es el nombre de tu empresa?</Texto>
+        <Campo etiqueta="Nombre de tu empresa" placeholder="Ej. Panadería Luna" value={nombre} onChangeText={setNombre} maxLength={60} />
+        <Hoja visible={abierto} titulo="Tipo de negocio" onCerrar={() => setAbierto(false)}>
+          {TIPOS_NEGOCIO.map((t) => (
+            <Boton key={t} variante="suave" titulo={ETIQUETAS_NEGOCIO[t]} onPress={() => { setTipo(t); setAbierto(false); }} />
+          ))}
+        </Hoja>
+      </Pantalla>
+    </BusinessThemeProvider>
+  );
+}
+
+export function TikTokScreen({ route }: NativeStackScreenProps<OnboardingRutas, 'TikTok'>) {
+  const [usuario, setUsuario] = useState('');
+  const [acepta, setAcepta] = useState(false);
+  const [terminos, setTerminos] = useState(false);
+  const { setNegocio } = useNegocio();
+  const { ocupado, ejecutar } = useAccion();
+
+  const registrar = (perfilTikTok: string | null) => ejecutar(async () => {
+    setNegocio(await casosDeUso.registrarNegocio.ejecutar({ ...route.params, aceptoTerminos: acepta, perfilTikTok }));
+  });
+
+  return (
+    <BusinessThemeProvider tipoNegocio={route.params.tipoNegocio}>
+      <Pantalla
+        volver
+        pie={<>
+          <Boton titulo="Continuar" deshabilitado={!acepta || ocupado} onPress={() => registrar(usuario)} />
+          <Boton variante="texto" titulo="Omitir por ahora" deshabilitado={!acepta || ocupado} onPress={() => registrar(null)} />
+        </>}
+      >
+        <Progreso paso={2} />
+        <Texto variante="seccion">Ingresa tu usuario de TikTok</Texto>
+        <Texto variante="detalle" color={colors.texto}>Es opcional. Puedes usar toda la app sin él.</Texto>
+        <Campo etiqueta="Usuario de TikTok" placeholder="@ panaderialuna" value={usuario} onChangeText={setUsuario} autoCapitalize="none" autoCorrect={false} />
+        <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: acepta }} onPress={() => setAcepta(!acepta)} style={styles.check}>
+          <MaterialIcons name={acepta ? 'check-box' : 'check-box-outline-blank'} size={28} color={colors.casilla} />
+          <Texto variante="accion" style={{ flex: 1 }}>Acepto los términos y condiciones</Texto>
+        </Pressable>
+        <Boton variante="texto" titulo="Leer términos" onPress={() => setTerminos(true)} />
+        <Hoja visible={terminos} titulo="Términos y condiciones" onCerrar={() => setTerminos(false)}>
+          <Texto variante="cuerpo">
+            Al usar FLORECE aceptas que guardemos la información que registras de tu negocio (ventas, gastos e inventario)
+            con el único fin de mostrarte tus resúmenes, reportes y recomendaciones.
+          </Texto>
+          <Texto variante="cuerpo">
+            Si indicas tu usuario de TikTok, se consultan únicamente datos públicos de tu perfil y tus publicaciones
+            (métricas, descripciones y comentarios visibles) para analizar tu posicionamiento y ofrecer una estimación
+            orientativa de tu estilo de comunicación. Indicarlo es opcional.
+          </Texto>
+          <Texto variante="cuerpo">
+            No vendemos tu información ni pedimos las contraseñas de tus redes sociales.
+          </Texto>
+        </Hoja>
+      </Pantalla>
+    </BusinessThemeProvider>
+  );
+}
+
+const styles = StyleSheet.create({
+  bienvenida: { flex: 1, backgroundColor: colors.tinta, padding: spacing.xxl },
+  centro: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.lg },
+  logo: { width: '100%', maxWidth: 320, aspectRatio: 1, flexShrink: 1 },
+  lema: { fontSize: 30, lineHeight: 42, textAlign: 'center' },
+  progreso: { width: 92, height: 7, borderRadius: radius.barra },
+  select: { minHeight: TOUCH_MIN, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.blanco, borderWidth: 1, borderColor: colors.tinta, borderRadius: 5, paddingHorizontal: spacing.md },
+  check: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: TOUCH_MIN },
+});
