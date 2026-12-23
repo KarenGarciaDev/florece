@@ -1,10 +1,11 @@
 import { NavigationProp, useNavigation } from '@react-navigation/native';
 import { Image } from 'expo-image';
-import { Platform, Pressable, ScrollView, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { Pressable, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { Tarjeta, Texto } from '../design-system/atoms';
-import { Fila } from '../design-system/molecules';
+import { Carrusel, Fila } from '../design-system/molecules';
 import { Pantalla } from '../design-system/organisms/Pantalla';
 import { useAccesibilidad } from '../design-system/theme/AccessibilityProvider';
+import { useEsAncho } from '../design-system/responsive';
 import { colors, radius, spacing } from '../design-system/tokens';
 import { usePanel } from '../hooks/usePanel';
 
@@ -14,6 +15,7 @@ export function InicioScreen() {
   const { negocio, panel } = usePanel('hoy');
   const navigation = useNavigation<NavigationProp<Record<string, object | undefined>>>();
   const { escala } = useAccesibilidad();
+  const ancho = useEsAncho();
   // initial: false deja el menú de Negocio debajo, para que "Volver" funcione.
   const gestion = (screen: string, params?: object) => () => navigation.navigate('Gestion', { screen, params, initial: false });
   const resumen = panel ? [
@@ -32,7 +34,7 @@ export function InicioScreen() {
       style={({ pressed }) => [styles.carta, tamano, { backgroundColor: r.color, opacity: pressed ? 0.85 : 1 }]}
     >
       <Texto variante="titulo" color={colors.blanco}>{r.titulo}</Texto>
-      <Texto variante={Platform.OS === 'web' ? 'seccion' : 'dato'} color={colors.blanco}>{r.valor}</Texto>
+      <Texto variante="dato" color={colors.blanco}>{r.valor}</Texto>
       <Texto color={colors.blanco}>{r.detalle}</Texto>
     </Pressable>
   );
@@ -40,13 +42,10 @@ export function InicioScreen() {
   return (
     <Pantalla saludo={`¡Hola, ${negocio.nombre}!`} alertas={panel?.alertas ?? []}>
       <Texto variante="titulo" color={colors.texto}>Así va tu día</Texto>
-      {Platform.OS === 'web' ? (
-        // En computadora no se puede deslizar: las cuatro tarjetas quedan a la vista.
-        <View style={styles.rejilla}>{resumen.map((r) => carta(r, [styles.enRejilla, escala >= 1.3 && { flexBasis: '100%' }]))}</View>
+      {ancho ? (
+        <View style={styles.rejilla}>{resumen.map((r) => carta(r, [styles.enRejilla, escala >= 1.3 && { flexBasis: '45%' }]))}</View>
       ) : (
-        <ScrollView style={{ flexGrow: 0 }} horizontal showsHorizontalScrollIndicator={false} snapToInterval={276 + spacing.md} decelerationRate="fast" contentContainerStyle={{ gap: spacing.md }}>
-          {resumen.map((r) => carta(r, { width: 276 }))}
-        </ScrollView>
+        <Carrusel>{resumen.map((r) => carta(r, styles.enCarrusel))}</Carrusel>
       )}
       <Texto variante="titulo">Lo último</Texto>
       <Tarjeta>
@@ -65,7 +64,8 @@ export function InicioScreen() {
 }
 
 const styles = StyleSheet.create({
-  rejilla: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  enRejilla: { flexBasis: '46%', flexGrow: 1, padding: spacing.md },
+  rejilla: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
+  enRejilla: { flexBasis: '22%', flexGrow: 1 },
+  enCarrusel: { flexGrow: 1 },
   carta: { minHeight: 164, borderRadius: radius.tarjeta, padding: spacing.xl, gap: spacing.xs },
 });

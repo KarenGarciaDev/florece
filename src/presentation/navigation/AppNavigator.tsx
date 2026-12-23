@@ -1,5 +1,6 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { useEsAncho } from '../design-system/responsive';
 import { useNegocio } from '../hooks/useNegocio';
 import { GastosScreen, GestionRutas, InventarioScreen, MenuNegocioScreen, VentasScreen } from '../screens/GestionScreens';
 import { HablarScreen } from '../screens/HablarScreen';
@@ -29,6 +30,7 @@ function GestionStack() {
 
 export function AppNavigator() {
   const { negocio } = useNegocio();
+  const ancho = useEsAncho();
 
   if (!negocio) {
     return (
@@ -41,12 +43,14 @@ export function AppNavigator() {
   }
 
   return (
-    <Tabs.Navigator screenOptions={sinCabecera} tabBar={(props) => <BarraNavegacion {...props} />}>
+    // key: al cambiar de negocio no queda ningún dato del anterior en pantalla.
+    <Tabs.Navigator key={negocio.id} screenOptions={{ ...sinCabecera, tabBarPosition: ancho ? 'left' : 'bottom' }} tabBar={(props) => <BarraNavegacion {...props} />}>
       <Tabs.Screen name="Inicio" component={InicioScreen} />
       {/* Al salir de Negocio vuelve a su menú: así "Volver" nunca encadena módulos. */}
       <Tabs.Screen name="Gestion" component={GestionStack} options={{ popToTopOnBlur: true }} />
       <Tabs.Screen name="Hablar" component={HablarScreen} />
-      <Tabs.Screen name="Posicion" component={PosicionScreen} />
+      {/* Sin TikTok no hay nada que posicionar; se vincula desde Configuración. */}
+      {negocio.perfilTikTok ? <Tabs.Screen name="Posicion" component={PosicionScreen} /> : null}
       <Tabs.Screen name="Reportes" component={ReportesScreen} />
     </Tabs.Navigator>
   );

@@ -1,8 +1,9 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { ReactNode } from 'react';
+import { ComponentRef, ReactNode, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useEsAncho } from '../responsive';
 import { useTema } from '../theme/BusinessThemeProvider';
 import { colors, radius, spacing, TOUCH_MIN } from '../tokens';
 import { Texto } from '../atoms';
@@ -84,14 +85,51 @@ export function Barra({ etiqueta, proporcion, valor, color, apilada }: {
   );
 }
 
+/** Una tarjeta por página, deslizable; los puntos indican y cambian la página. */
+export function Carrusel({ children }: { children: ReactNode[] }) {
+  const tema = useTema();
+  const lista = useRef<ComponentRef<typeof ScrollView>>(null);
+  const [ancho, setAncho] = useState(0);
+  const [pagina, setPagina] = useState(0);
+  return (
+    <View onLayout={(e) => setAncho(e.nativeEvent.layout.width)}>
+      <ScrollView
+        ref={lista}
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        scrollEventThrottle={16}
+        onScroll={(e) => ancho && setPagina(Math.round(e.nativeEvent.contentOffset.x / ancho))}
+      >
+        {children.map((hijo, i) => <View key={i} style={{ width: ancho }}>{hijo}</View>)}
+      </ScrollView>
+      <View style={styles.puntos}>
+        {children.map((_, i) => (
+          <Pressable
+            key={i}
+            accessibilityRole="button"
+            accessibilityLabel={`Tarjeta ${i + 1} de ${children.length}`}
+            accessibilityState={{ selected: i === pagina }}
+            onPress={() => lista.current?.scrollTo({ x: i * ancho, animated: true })}
+            style={styles.zonaPunto}
+          >
+            <View style={[styles.punto, { backgroundColor: i === pagina ? tema.acento : colors.pista }, i === pagina && { width: 22 }]} />
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 export function Hoja({ visible, titulo, onCerrar, children }: {
   visible: boolean; titulo: string; onCerrar: () => void; children: ReactNode;
 }) {
+  const ancho = useEsAncho();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCerrar} statusBarTranslucent>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <SafeAreaView style={styles.fondoModal}>
-        <View style={styles.modal}>
+        <View style={[styles.modal, ancho && { maxWidth: 560, padding: spacing.xxl }]}>
           <View style={styles.modalCabecera}>
             <Texto variante="titulo" style={{ flex: 1 }}>{titulo}</Texto>
             <BotonIcono icono="close" etiqueta="Cerrar" onPress={onCerrar} />
@@ -105,6 +143,9 @@ export function Hoja({ visible, titulo, onCerrar, children }: {
 }
 
 const styles = StyleSheet.create({
+  puntos: { flexDirection: 'row', justifyContent: 'center' },
+  zonaPunto: { minWidth: 32, height: TOUCH_MIN, alignItems: 'center', justifyContent: 'center' },
+  punto: { width: 10, height: 10, borderRadius: 5 },
   marca: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   icono: { width: TOUCH_MIN, height: TOUCH_MIN, borderRadius: TOUCH_MIN / 2, backgroundColor: colors.blanco, alignItems: 'center', justifyContent: 'center' },
   fila: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: TOUCH_MIN, paddingVertical: spacing.sm },

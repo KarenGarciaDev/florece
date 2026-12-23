@@ -4,12 +4,12 @@ import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { casosDeUso } from '../../bootstrap/container';
-import { Dinero } from '../../core/domain/Dinero';
 import { CategoriaInventario } from '../../core/domain/Inventario';
 import { Boton, Campo, Tarjeta, Texto } from '../design-system/atoms';
 import { Fila, Hoja, Segmentos } from '../design-system/molecules';
 import { FormularioVenta } from '../design-system/organisms/FormularioVenta';
 import { Pantalla } from '../design-system/organisms/Pantalla';
+import { useEsAncho } from '../design-system/responsive';
 import { colors, radius, spacing } from '../design-system/tokens';
 import { useAccesibilidad } from '../design-system/theme/AccessibilityProvider';
 import { useAccion } from '../hooks/useAccion';
@@ -28,6 +28,7 @@ export function MenuNegocioScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<GestionRutas>>();
   const { negocio, panel } = usePanel();
   const { escala } = useAccesibilidad();
+  const ancho = useEsAncho();
   return (
     <Pantalla saludo={negocio.nombre} alertas={panel?.alertas ?? []}>
       <View style={styles.rejilla}>
@@ -36,7 +37,7 @@ export function MenuNegocioScreen() {
             key={m.titulo}
             accessibilityRole="button"
             onPress={() => navigation.navigate(m.ruta)}
-            style={[styles.modulo, { backgroundColor: m.color }, escala >= 1.3 && { flexBasis: '100%' }]}
+            style={[styles.modulo, { backgroundColor: m.color }, escala >= 1.3 && { flexBasis: '100%' }, ancho && { flexBasis: '22%' }]}
           >
             <Image source={m.icono} style={{ width: m.ancho, height: m.alto }} accessible={false} />
             <Texto variante="titulo" color={colors.blanco}>{m.titulo}</Texto>
@@ -124,8 +125,7 @@ export function GastosScreen() {
   );
 }
 
-const FORMULARIO_VACIO = { nombre: '', cantidad: '', unidad: 'u', minimo: '0', precio: '' };
-const precioEnTexto = (p: Dinero | null) => (p ? (p.centavos / 100).toFixed(2).replace('.', ',') : '');
+const FORMULARIO_VACIO = { nombre: '', cantidad: '', unidad: '', minimo: '', precio: '' };
 const numero = (texto: string) => (texto.trim() ? Number(texto.replace(',', '.')) : NaN);
 
 export function InventarioScreen() {
@@ -140,7 +140,8 @@ export function InventarioScreen() {
 
   const guardar = () => ejecutar(async () => {
     await casosDeUso.guardarInventario.ejecutar(negocio.id, {
-      nombre: form.nombre, categoria, unidad: form.unidad, cantidad: numero(form.cantidad), minimo: numero(form.minimo), precio: form.precio,
+      nombre: form.nombre, categoria, unidad: form.unidad, cantidad: numero(form.cantidad), precio: form.precio,
+      minimo: form.minimo.trim() ? numero(form.minimo) : undefined,
     });
     setAbierto(false);
     setForm(FORMULARIO_VACIO);
@@ -149,7 +150,7 @@ export function InventarioScreen() {
 
   return (
     <Pantalla volver saludo={negocio.nombre} titulo="Inventario" alertas={panel?.alertas ?? []}>
-      <Texto color={colors.texto}>Cada venta descuenta el stock del producto elegido.</Texto>
+      <Texto color={colors.texto}>El stock sube al registrar un ingreso y baja con las ventas. Repetir un nombre suma a lo que ya hay.</Texto>
       <Segmentos opciones={[{ valor: 'materia_prima', titulo: 'Materia prima' }, { valor: 'producto', titulo: 'Productos' }]} valor={categoria} onCambio={setCategoria} />
       <Tarjeta>
         {!items.length && <Texto variante="detalle" color={colors.texto}>Sin registros todavía.</Texto>}
@@ -160,24 +161,21 @@ export function InventarioScreen() {
             detalle={[
               categoria === 'producto' ? (i.precio ? `${i.precio.formatear()} c/u` : 'Sin precio') : null,
               i.bajoMinimo ? 'Stock bajo' : null,
+              i.fechaActualizacion ? `Ingreso: ${i.fechaActualizacion.toLocaleDateString('es-EC')}` : null,
             ].filter(Boolean).join(' · ') || undefined}
             valor={`${i.cantidad} ${i.unidad}`}
-            onPress={() => {
-              setForm({ nombre: i.nombre, cantidad: String(i.cantidad), unidad: i.unidad, minimo: String(i.minimo), precio: precioEnTexto(i.precio) });
-              setAbierto(true);
-            }}
           />
         ))}
       </Tarjeta>
-      <Boton titulo="Agregar al inventario" onPress={() => { setForm(FORMULARIO_VACIO); setAbierto(true); }} />
-      <Hoja visible={abierto} titulo="Existencia" onCerrar={() => setAbierto(false)}>
-        <Campo etiqueta="Nombre" placeholder="Nombre" value={form.nombre} onChangeText={campo('nombre')} />
+      <Boton titulo="Registrar ingreso" onPress={() => { setForm(FORMULARIO_VACIO); setAbierto(true); }} />
+      <Hoja visible={abierto} titulo="Registrar ingreso" onCerrar={() => setAbierto(false)}>
+        <Campo etiqueta="Nombre" placeholder="Ej. Croissant" value={form.nombre} onChangeText={campo('nombre')} />
         {categoria === 'producto' && (
-          <Campo etiqueta="Precio unitario" placeholder="Precio unitario, ej. 2,00" value={form.precio} onChangeText={campo('precio')} keyboardType="decimal-pad" />
+          <Campo etiqueta="Precio unitario" placeholder="Ej. 2,00" value={form.precio} onChangeText={campo('precio')} keyboardType="decimal-pad" />
         )}
-        <Campo etiqueta="Cantidad" placeholder="Cantidad actual" value={form.cantidad} onChangeText={campo('cantidad')} keyboardType="decimal-pad" />
-        <Campo etiqueta="Unidad" placeholder="Unidad (u, kg, g)" value={form.unidad} onChangeText={campo('unidad')} autoCapitalize="none" />
-        <Campo etiqueta="Mínimo" placeholder="Avisar al llegar a" value={form.minimo} onChangeText={campo('minimo')} keyboardType="decimal-pad" />
+        <Campo etiqueta="Cantidad" placeholder="Cantidad que ingresa" value={form.cantidad} onChangeText={campo('cantidad')} keyboardType="decimal-pad" />
+        <Campo etiqueta="Unidad" placeholder="u, kg, g (vacío: la actual o u)" value={form.unidad} onChangeText={campo('unidad')} autoCapitalize="none" />
+        <Campo etiqueta="Stock mínimo" placeholder="Avisar al llegar a" value={form.minimo} onChangeText={campo('minimo')} keyboardType="decimal-pad" />
         <Boton titulo="Guardar" onPress={guardar} deshabilitado={ocupado} />
       </Hoja>
     </Pantalla>

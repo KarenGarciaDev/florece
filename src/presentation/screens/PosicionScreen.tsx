@@ -4,6 +4,7 @@ import { Boton, Tarjeta, Texto } from '../design-system/atoms';
 import { Barra } from '../design-system/molecules';
 import { Pantalla } from '../design-system/organisms/Pantalla';
 import { useTema } from '../design-system/theme/BusinessThemeProvider';
+import { useEsAncho } from '../design-system/responsive';
 import { colors, radius, spacing } from '../design-system/tokens';
 import { usePosicionamiento } from '../hooks/usePosicionamiento';
 
@@ -30,6 +31,7 @@ function BigFive({ perfil, tieneTikTok }: { perfil: PerfilBigFive; tieneTikTok: 
 
 export function PosicionScreen() {
   const tema = useTema();
+  const ancho = useEsAncho();
   const { negocio, extraccion, mensaje, disponible, analizando, analizar } = usePosicionamiento();
   const datos = extraccion?.datos;
   const sumar = (clave: 'vistas' | 'meGusta' | 'comentarios') =>
@@ -75,7 +77,7 @@ export function PosicionScreen() {
       )}
       <View style={styles.rejilla}>
         {metricas.map(([titulo, valor, fondo]) => (
-          <View key={titulo} style={[styles.metrica, { backgroundColor: fondo }]}>
+          <View key={titulo} style={[styles.metrica, { backgroundColor: fondo }, ancho && { flexBasis: '22%' }]}>
             <Texto>{titulo}</Texto>
             <Texto variante="titulo">{valor}</Texto>
           </View>

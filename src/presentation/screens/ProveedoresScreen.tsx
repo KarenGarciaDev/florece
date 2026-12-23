@@ -10,10 +10,10 @@ import { colors } from '../design-system/tokens';
 import { useAccion } from '../hooks/useAccion';
 import { usePanel } from '../hooks/usePanel';
 
-const VACIO = { id: undefined as string | undefined, nombre: '', insumo: '', telefono: '', notas: '' };
+const VACIO = { id: undefined as string | undefined, nombre: '', insumo: '', telefono: '', diaVisita: '', montoPagar: '', notas: '' };
 
 export function ProveedoresScreen() {
-  const { negocio, panel } = usePanel();
+  const { negocio, panel, recargar: recargarPanel } = usePanel();
   const { ocupado, ejecutar } = useAccion();
   const [proveedores, setProveedores] = useState<Proveedor[] | null>(null);
   const [form, setForm] = useState(VACIO);
@@ -37,6 +37,7 @@ export function ProveedoresScreen() {
     await casosDeUso.guardarProveedor.ejecutar(negocio.id, form);
     setAbierto(false);
     await recargar();
+    await recargarPanel(); // avisos de pago
   });
 
   return (
@@ -53,16 +54,22 @@ export function ProveedoresScreen() {
           <Fila
             key={p.id}
             titulo={p.nombre}
-            detalle={[p.insumo, p.telefono, p.notas].filter(Boolean).join(' · ')}
-            onPress={() => abrir({ id: p.id, nombre: p.nombre, insumo: p.insumo, telefono: p.telefono, notas: p.notas })}
+            detalle={[p.insumo, p.diaVisita && `Visita: ${p.diaVisita}`, p.telefono, p.notas].filter(Boolean).join(' · ')}
+            valor={p.montoPagar.centavos ? p.montoPagar.formatear() : undefined}
+            onPress={() => abrir({
+              id: p.id, nombre: p.nombre, insumo: p.insumo, telefono: p.telefono, diaVisita: p.diaVisita, notas: p.notas,
+              montoPagar: p.montoPagar.centavos ? (p.montoPagar.centavos / 100).toFixed(2).replace('.', ',') : '',
+            })}
           />
         ))}
       </Tarjeta>
       <Hoja visible={abierto} titulo={form.id ? 'Editar proveedor' : 'Registrar proveedor'} onCerrar={() => setAbierto(false)}>
-        <Campo etiqueta="Nombre" placeholder="Nombre del proveedor" value={form.nombre} onChangeText={campo('nombre')} />
-        <Campo etiqueta="Insumo o categoría" placeholder="Insumo, ej. harina" value={form.insumo} onChangeText={campo('insumo')} />
-        <Campo etiqueta="Teléfono" placeholder="Teléfono (opcional)" value={form.telefono} onChangeText={campo('telefono')} keyboardType="phone-pad" />
-        <Campo etiqueta="Notas" placeholder="Notas (opcional)" value={form.notas} onChangeText={campo('notas')} />
+        <Campo etiqueta="Nombre" placeholder="Ej. Molino del Valle" value={form.nombre} onChangeText={campo('nombre')} />
+        <Campo etiqueta="Insumo o categoría" placeholder="Ej. harina" value={form.insumo} onChangeText={campo('insumo')} />
+        <Campo etiqueta="Teléfono" placeholder="Opcional" value={form.telefono} onChangeText={campo('telefono')} keyboardType="phone-pad" />
+        <Campo etiqueta="Día de visita" placeholder="Ej. Lunes o 15/01/2027" value={form.diaVisita} onChangeText={campo('diaVisita')} />
+        <Campo etiqueta="Monto a pagar" placeholder="Ej. 25,50 (vacío si no debes)" value={form.montoPagar} onChangeText={campo('montoPagar')} keyboardType="decimal-pad" />
+        <Campo etiqueta="Notas" placeholder="Opcional" value={form.notas} onChangeText={campo('notas')} />
         <Boton titulo="Guardar" onPress={guardar} deshabilitado={ocupado} />
       </Hoja>
     </Pantalla>

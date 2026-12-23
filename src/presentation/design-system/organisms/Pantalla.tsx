@@ -5,6 +5,7 @@ import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'r
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Texto } from '../atoms';
 import { BotonIcono, Hoja, Marca } from '../molecules';
+import { ANCHO_CONTENIDO, ANCHO_FORMULARIO, useEsAncho } from '../responsive';
 import { useTema } from '../theme/BusinessThemeProvider';
 import { colors, spacing } from '../tokens';
 import { useNegocio } from '../../hooks/useNegocio';
@@ -35,25 +36,29 @@ function Notificaciones({ alertas }: { alertas: Alerta[] }) {
 }
 
 /** Plantilla común: área segura, cabecera de marca y contenido desplazable. */
-export function Pantalla({ titulo, saludo, volver, alertas, children, pie }: {
-  titulo?: string; saludo?: string; volver?: boolean; alertas?: Alerta[]; children: ReactNode; pie?: ReactNode;
+export function Pantalla({ titulo, saludo, volver, alertas, children, pie, formulario }: {
+  /** Contenido angosto y centrado en pantallas amplias. */
+  formulario?: boolean; titulo?: string; saludo?: string; volver?: boolean; alertas?: Alerta[]; children: ReactNode; pie?: ReactNode;
 }) {
   const navigation = useNavigation();
   const tema = useTema();
   const { negocio } = useNegocio();
+  const ancho = useEsAncho();
+  const limite = { width: '100%' as const, maxWidth: formulario ? ANCHO_FORMULARIO : ANCHO_CONTENIDO, alignSelf: 'center' as const };
   return (
     <SafeAreaView style={styles.raiz} edges={['top', 'left', 'right']}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <View style={styles.cabecera}>
+        <View style={[styles.cabecera, limite, ancho && { paddingHorizontal: spacing.xl }]}>
           {/* Engranaje a la izquierda: la esquina derecha la ocupa el botón flotante de Expo Go. */}
           <View style={styles.lateral}>
             {volver ? <BotonIcono icono="arrow-back" etiqueta="Volver" onPress={() => navigation.goBack()} />
               : negocio && <Configuracion />}
           </View>
-          <Marca />
+          {/* En pantallas amplias la marca está en la barra lateral. */}
+          {ancho && negocio ? <View /> : <Marca />}
           <View style={styles.lateral} />
         </View>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.contenido}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.contenido, limite, ancho && { padding: spacing.xxl }]}>
           {(saludo || alertas) && (
             <View style={styles.saludo}>
               <Texto variante="seccion" color={tema.acento} style={{ flex: 1 }}>{saludo ?? ''}</Texto>

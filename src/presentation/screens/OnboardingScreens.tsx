@@ -2,7 +2,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { casosDeUso } from '../../bootstrap/container';
 import { ETIQUETAS_NEGOCIO, TIPOS_NEGOCIO, TipoNegocio } from '../../core/domain/UsuarioNegocio';
@@ -21,6 +21,8 @@ export type OnboardingRutas = {
 };
 
 export function BienvenidaScreen({ navigation }: NativeStackScreenProps<OnboardingRutas, 'Bienvenida'>) {
+  const { negocios, cambiarNegocio } = useNegocio();
+  const { ocupado, ejecutar } = useAccion();
   return (
     <SafeAreaView style={styles.bienvenida}>
       <ScrollView contentContainerStyle={styles.centro}>
@@ -28,7 +30,12 @@ export function BienvenidaScreen({ navigation }: NativeStackScreenProps<Onboardi
         <Image source={logo} style={styles.logo} contentFit="contain" accessibilityLabel="Cerebro con un brote y un tulipán" />
         <Texto variante="cuerpo" color={colors.blanco} style={styles.lema}>TOMAR ALGO ENTRE TUS MANOS</Texto>
       </ScrollView>
-      <Boton titulo="Empezar" onPress={() => navigation.navigate('Negocio')} />
+      <View style={styles.acciones}>
+        <Boton titulo={negocios.length ? 'Crear otro negocio' : 'Empezar'} onPress={() => navigation.navigate('Negocio')} />
+        {negocios.map((n) => (
+          <Boton key={n.id} variante="suave" titulo={`Entrar a ${n.nombre}`} deshabilitado={ocupado} onPress={() => ejecutar(() => cambiarNegocio(n.id))} />
+        ))}
+      </View>
     </SafeAreaView>
   );
 }
@@ -54,6 +61,7 @@ export function NegocioScreen({ navigation }: NativeStackScreenProps<OnboardingR
     <BusinessThemeProvider tipoNegocio={tipo ?? undefined}>
       <Pantalla
         volver
+        formulario
         pie={<Boton titulo="Continuar" deshabilitado={!tipo || !nombre.trim()} onPress={() => navigation.navigate('TikTok', { nombre, tipoNegocio: tipo! })} />}
       >
         <Progreso paso={1} />
@@ -63,7 +71,7 @@ export function NegocioScreen({ navigation }: NativeStackScreenProps<OnboardingR
           <MaterialIcons name="expand-more" size={24} color={colors.tinta} />
         </Pressable>
         <Texto variante="seccion">¿Cuál es el nombre de tu empresa?</Texto>
-        <Campo etiqueta="Nombre de tu empresa" placeholder="Ej. Panadería Luna" value={nombre} onChangeText={setNombre} maxLength={60} />
+        <Campo sinEtiqueta etiqueta="Nombre de tu empresa" placeholder="Ej. Panadería Luna" value={nombre} onChangeText={setNombre} maxLength={60} />
         <Hoja visible={abierto} titulo="Tipo de negocio" onCerrar={() => setAbierto(false)}>
           {TIPOS_NEGOCIO.map((t) => (
             <Boton key={t} variante="suave" titulo={ETIQUETAS_NEGOCIO[t]} onPress={() => { setTipo(t); setAbierto(false); }} />
@@ -89,6 +97,7 @@ export function TikTokScreen({ route }: NativeStackScreenProps<OnboardingRutas, 
     <BusinessThemeProvider tipoNegocio={route.params.tipoNegocio}>
       <Pantalla
         volver
+        formulario
         pie={<>
           <Boton titulo="Continuar" deshabilitado={!acepta || ocupado} onPress={() => registrar(usuario)} />
           <Boton variante="texto" titulo="Omitir por ahora" deshabilitado={!acepta || ocupado} onPress={() => registrar(null)} />
@@ -97,9 +106,12 @@ export function TikTokScreen({ route }: NativeStackScreenProps<OnboardingRutas, 
         <Progreso paso={2} />
         <Texto variante="seccion">Ingresa tu usuario de TikTok</Texto>
         <Texto variante="detalle" color={colors.texto}>Es opcional. Puedes usar toda la app sin él.</Texto>
-        <Campo etiqueta="Usuario de TikTok" placeholder="@ panaderialuna" value={usuario} onChangeText={setUsuario} autoCapitalize="none" autoCorrect={false} />
+        <Campo sinEtiqueta etiqueta="Usuario de TikTok" placeholder="@ panaderialuna" value={usuario} onChangeText={setUsuario} autoCapitalize="none" autoCorrect={false} />
         <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: acepta }} onPress={() => setAcepta(!acepta)} style={styles.check}>
-          <MaterialIcons name={acepta ? 'check-box' : 'check-box-outline-blank'} size={28} color={colors.casilla} />
+          {/* Dibujada con vistas: se ve igual en móvil y web. */}
+          <View style={[styles.casilla, acepta && styles.casillaMarcada]}>
+            {acepta && <Text style={styles.visto}>✓</Text>}
+          </View>
           <Texto variante="accion" style={{ flex: 1 }}>Acepto los términos y condiciones</Texto>
         </Pressable>
         <Boton variante="texto" titulo="Leer términos" onPress={() => setTerminos(true)} />
@@ -129,5 +141,9 @@ const styles = StyleSheet.create({
   lema: { fontSize: 30, lineHeight: 42, textAlign: 'center' },
   progreso: { width: 92, height: 7, borderRadius: radius.barra },
   select: { minHeight: TOUCH_MIN, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.blanco, borderWidth: 1, borderColor: colors.tinta, borderRadius: 5, paddingHorizontal: spacing.md },
+  acciones: { width: '100%', maxWidth: 420, alignSelf: 'center', gap: spacing.sm },
+  casilla: { width: 28, height: 28, borderRadius: 7, borderWidth: 2, borderColor: colors.casilla, backgroundColor: colors.blanco, alignItems: 'center', justifyContent: 'center' },
+  casillaMarcada: { backgroundColor: colors.verde, borderColor: colors.verde },
+  visto: { color: colors.blanco, fontSize: 20, lineHeight: 24, fontWeight: '900' },
   check: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: TOUCH_MIN },
 });

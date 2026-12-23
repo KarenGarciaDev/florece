@@ -30,10 +30,17 @@ export function Boton({ titulo, onPress, variante = 'primario', deshabilitado, s
   );
 }
 
-export function Campo({ etiqueta, style, ...props }: TextInputProps & { etiqueta: string }) {
+export function Campo({ etiqueta, sinEtiqueta, style, ...props }: TextInputProps & {
+  etiqueta: string;
+  /** Cuando la pantalla ya muestra la pregunta encima. */
+  sinEtiqueta?: boolean;
+}) {
   const { escala } = useAccesibilidad();
   return (
-    <TextInput accessibilityLabel={etiqueta} placeholderTextColor="#766c77" style={escalar(StyleSheet.flatten([styles.campo, style]), escala)} {...props} />
+    <View style={{ gap: spacing.xxs }}>
+      {!sinEtiqueta && <Texto>{etiqueta}</Texto>}
+      <TextInput accessibilityLabel={etiqueta} placeholderTextColor="#766c77" style={escalar(StyleSheet.flatten([styles.campo, style]), escala)} {...props} />
+    </View>
   );
 }
 
