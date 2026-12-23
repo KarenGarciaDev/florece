@@ -1,5 +1,7 @@
 # Base de datos: Supabase / PostgreSQL
 
+> FLORECE **v1.0.0**. Resumen general, enlaces y puesta en marcha en el [README](../README.md).
+
 ## 1. Visión general
 
 Supabase ofrece PostgreSQL, autenticación y una API REST. La app usa `supabase-js`; el servidor Python usa la API REST con la sesión del usuario.

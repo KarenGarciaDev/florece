@@ -1,5 +1,5 @@
 # Changelog
-## [Sin publicar]
+## [1.0.0] - 2026-12-23
 ### Added
 - Aviso flotante cada vez que termina un análisis y contador rojo en la campana.
 - Preguntas habituales en una ventana emergente, según el rubro.

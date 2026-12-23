@@ -2,102 +2,311 @@
 
 *Tomar algo entre tus manos.*
 
-- **Repositorio:** https://github.com/KarenGarciaDev/florece
-- **Versión web (GitHub Pages):** https://karengarciadev.github.io/florece/
+**Versión actual: v1.0.0 — MVP Multiplataforma en Producción** (iOS y Android con Expo Go, y web)
 
-## ¿Qué es FLORECE?
+| Enlace | Dirección |
+|---|---|
+| App web en vivo (GitHub Pages) | https://karengarciadev.github.io/florece/ |
+| Prototipo de diseño (Figma) | https://www.figma.com/design/XzqK0xzcUOAQ3mYjDVAE25/FLORECE-PROTOTIPO?node-id=3825-2 |
+| Repositorio oficial | https://github.com/KarenGarciaDev/florece |
 
-Una aplicación multiplataforma (iOS, Android y web) para pequeños negocios: panaderías, cafeterías, salones de belleza, tiendas de ropa, comida, comercios y cualquier otro rubro. Reúne ventas, gastos, catálogo de productos y servicios y proveedores; responde preguntas con la asistente **Flor** y, si el negocio lo desea, analiza su perfil público de **TikTok** para proponer qué grabar.
+## Contenido
 
-## Funcionalidades
+1. [Qué es](#qué-es)
+2. [Qué incluye la versión 1.0.0](#qué-incluye-la-versión-100)
+3. [Stack y versiones](#stack-y-versiones)
+4. [Diagramas](#diagramas)
+5. [Estructura de carpetas](#estructura-de-carpetas)
+6. [Guía paso a paso](#guía-paso-a-paso)
+7. [Pruebas](#pruebas)
+8. [Limitaciones](#limitaciones)
+
+## Qué es
+
+Una aplicación para pequeños negocios que reúne ventas, gastos, catálogo y proveedores, responde preguntas con la asistente **Flor** y, si el negocio lo desea, usa su perfil público de **TikTok** para proponer qué grabar.
+
+## Qué incluye la versión 1.0.0
+
+### Registro y acceso
+
+- **Onboarding en 2 pasos:** tipo y nombre del negocio; después TikTok (opcional) y términos (obligatorios).
+- **Tema dinámico por rubro:** Panadería, Cafetería, Comida, Belleza, Ropa, Comercio y uno personalizado con **«Otro»**. Los textos de ejemplo de los formularios también cambian.
+- **Recuperación sin contraseña:** con el **nombre del negocio y un código de recuperación** que la app entrega al registrarse (y se puede renovar en Configuración). El nombre solo no basta, porque es público. Requiere Supabase.
+
+### Negocio
 
 | Módulo | Qué hace |
 |---|---|
-| **Registro en 2 pasos** | Paso 1: tipo (con nombre propio si es «Otro») y nombre del negocio. Paso 2: TikTok opcional y términos obligatorios |
-| **Tema y diseño adaptable** | Colores según el rubro. Menos de 768 px: barra inferior; desde 768 px: barra lateral |
-| **Inicio** | Ventas, gastos, ganancia, lo más vendido y últimas ventas |
-| **Ventas** | Producto o servicio y cantidad; el total se calcula solo. Solo los productos físicos descuentan stock |
-| **Gastos** | Concepto (mínimo 3 letras) y monto mayor que cero |
-| **Inventario** | Empieza vacío. **Producto físico** (stock y mínimo) o **Servicio** (solo precio, sin alertas de stock) |
+| **Inventario** | **Productos físicos** (stock y mínimo; un nombre repetido suma stock) y **servicios** (sin stock ni alertas). También materia prima |
+| **Ventas** | Se elige del catálogo y la cantidad; el total se calcula solo y el stock baja solo en productos físicos |
+| **Gastos** | Concepto con al menos 3 letras y monto mayor que cero |
 | **Proveedores** | Nombre, insumo, teléfono, día de visita, monto a pagar y notas |
-| **Ejemplos por rubro** | Los textos de ayuda de los formularios cambian según el tipo de negocio |
-| **Posicionamiento** | Foto de perfil, seguidores, visualizaciones, me gusta y «Consejos de Flor» (3 ideas para grabar). Muestra lo que piden los clientes o, sin comentarios visibles, preguntas habituales del rubro |
-| **Asistente Flor** | Ventana de preguntas habituales por rubro; preguntas escritas o por voz (en navegadores compatibles): reposición, proveedores, revisión de registros, más ideas de video y resumen del día |
-| **Informes** | Balance del período, margen de ganancia, lo más vendido y avisos sencillos |
-| **Notificaciones** | Aviso flotante y campana en las pantallas principales |
-| **Recuperación de datos** | Nombre del negocio + código, sin usuario ni contraseña (requiere Supabase) |
-| **Configuración** | Tamaño de texto, TikTok, código de recuperación y cambio de negocio |
 
-### Lo que funciona por dentro y no se muestra
+### Asistente Flor
 
-El **Big Five** y la **auditoría de Benford** se calculan y guardan, pero el usuario no ve puntajes ni veredictos: solo ajustan las ideas y las respuestas de Flor.
+- Preguntas escritas o **por voz** en navegadores compatibles.
+- Ventana emergente con **5 preguntas habituales** según el rubro.
+- Responde con contexto de ventas, gastos, existencias y proveedores. La auditoría de Benford y el perfil Big Five orientan la respuesta sin mostrarse.
 
-## Stack
+### Posicionamiento (aparece al vincular TikTok)
 
-React Native y React Native Web con **Expo SDK 58**, **TypeScript**, React Navigation, AsyncStorage, **Supabase** (PostgreSQL, sesión anónima, RLS), servidor de análisis en **Python 3.12** con Playwright, **Docker** en **Render** y **GitHub Actions** + **GitHub Pages**.
+- Análisis en segundo plano con barra de progreso y **caché de 6 horas** en Supabase.
+- Foto de perfil y métricas reales: seguidores, visualizaciones y me gusta.
+- **«Lo que más piden tus clientes»** cuando hay comentarios visibles; si no, **«Lo que suelen preguntar en tu rubro»** (ejemplos, no datos de la cuenta).
+- **Consejos de Flor:** ideas para grabar según el rubro y video más visto.
 
-## Arquitectura en un vistazo
+### Informes, avisos y accesibilidad
+
+- **Informes** por día, semana, mes o año: ingresos, gastos, ganancia estimada, margen y lo más vendido.
+- **Notificaciones:** aviso flotante y campana con contador rojo (stock bajo, gastos mayores que ventas, pago a proveedor próximo y análisis listo).
+- **Configuración:** tamaño de texto `Aa` (100 %, 115 %, 130 %), TikTok, código de recuperación y cambio de negocio.
+
+## Stack y versiones
+
+Versiones instaladas según `package.json`, `package-lock.json`, `requirements.txt` y el `Dockerfile`.
+
+### Aplicación
+
+| Tecnología | Versión | Rol |
+|---|---|---|
+| Node.js | 22.13 o superior | Ejecutar herramientas y pruebas |
+| TypeScript | 6.0.3 | Tipado de todo el código de la app |
+| React | 19.3.0 | Componentes y estado |
+| React Native | 0.88.2 | Interfaz nativa de iOS y Android |
+| React Native Web / React DOM | 0.21.4 / 19.3.0 | La misma interfaz en el navegador |
+| Expo SDK | 58 (`expo` 58.1.5) | Desarrollo, Expo Go y exportación web |
+| React Navigation | native 7.5.5, tabs ^7.24, stack ^7.22 | Pestañas y pilas de pantallas |
+| AsyncStorage | 2.2.0 | Datos en el dispositivo cuando no hay Supabase |
+| supabase-js | 2.121.0 | Cliente de la base de datos y la sesión |
+| expo-image, expo-font, @expo/vector-icons | 58.0.19, 58.0.12, ^15 | Imágenes, tipografías (Patua One y OFL Sorts Mill) e iconos |
+| Web Speech API | del navegador | Voz a texto en la web |
+| tsx + `node:test` | 4.23.16 | Pruebas |
+
+### Servidor, datos y despliegue
+
+| Tecnología | Versión | Rol |
+|---|---|---|
+| Python | 3.12 (imagen Docker) | Servidor de análisis |
+| `http.server` y `urllib` | biblioteca estándar | API HTTP y consulta ligera a TikTok. **No se usa FastAPI ni HTTPX** |
+| Playwright | 1.66.1 | Segundo intento con Chrome cuando la consulta ligera no basta |
+| PostgreSQL / Supabase | servicio gestionado | Tablas, funciones SQL, sesión anónima y Row Level Security |
+| Docker | — | Empaqueta Python, Playwright y Chrome |
+| Render | plan `free` | Ejecuta el contenedor |
+| GitHub Actions / Pages | — | Comprueba, compila y publica la web |
+
+**Arquitectura Hexagonal + DDD:** el dominio tiene las reglas del negocio y no conoce ninguna tecnología; todo lo externo entra por puertos y adaptadores.
+
+## Diagramas
+
+### Arquitectura Hexagonal + DDD
 
 ```mermaid
-flowchart LR
-  UI["Presentación<br/>pantallas y hooks"] --> UC["Aplicación<br/>casos de uso"]
-  UC --> DOM["Dominio"]
-  UC --> PORTS["Puertos"]
+flowchart TB
+  PRES["presentation<br/>pantallas, hooks, diseño"]
+  BOOT["bootstrap/container.ts<br/>une las piezas"]
+  subgraph CORE["core: TypeScript sin frameworks"]
+    APP["core/application<br/>casos de uso y DTOs"]
+    PORTS["core/ports<br/>interfaces"]
+    DOM["core/domain<br/>entidades, Value Objects, servicios"]
+  end
+  subgraph INF["infrastructure: adaptadores"]
+    SB["Supabase"]
+    LOC["AsyncStorage"]
+    SCR["Cliente del scraper"]
+    FLOR["Flor por reglas"]
+  end
+
+  PRES --> APP
+  PRES --> DOM
+  PRES --> BOOT
+  BOOT --> APP
+  BOOT --> INF
+  APP --> DOM
+  APP --> PORTS
   PORTS --> DOM
-  SB["Supabase"] -. implementa .-> PORTS
-  LOC["AsyncStorage"] -. implementa .-> PORTS
-  SCR["Scraper HTTP"] -. implementa .-> PORTS
-  FLOR["Flor por reglas"] -. implementa .-> PORTS
-  SCR -->|HTTP| PY["serve_tiktok.py (Docker en Render)"]
-  PY --> TT["TikTok público"]
-  PY --> PG[("Supabase")]
-  SB --> PG
+  SB -. implementa .-> PORTS
+  LOC -. implementa .-> PORTS
+  SCR -. implementa .-> PORTS
+  FLOR -. implementa .-> PORTS
 ```
 
-## Guías de estudio
+Las flechas significan «conoce a». Ninguna sale del dominio hacia afuera.
 
-- [Arquitectura Hexagonal + DDD y árbol de carpetas](docs-arquitectura/ARQUITECTURA-HEXAGONAL-DDD.md)
-- [Base de datos, RLS y recuperación](docs-arquitectura/BASE-DE-DATOS-SUPABASE.md)
-- [Flujo de datos, TikTok e inteligencia](docs-arquitectura/FLUJO-DATOS-E-INTELIGENCIA.md)
+### Flujo en la nube y en segundo plano
 
----
+```mermaid
+sequenceDiagram
+  participant GH as GitHub Pages
+  participant APP as App (navegador o teléfono)
+  participant DB as Supabase PostgreSQL
+  participant R as Scraper en Render (Docker)
+  participant TT as TikTok público
 
-# Guía de instalación y despliegue
+  GH-->>APP: entrega la web estática
+  APP->>DB: sesión anónima, ventas, gastos, inventario
+  APP->>R: POST /analisis (clave y sesión), sin bloquear la pantalla
+  R->>DB: comprueba el dueño y la caché de 6 h
+  alt captura reciente
+    DB-->>R: datos guardados
+  else sin caché
+    R->>TT: vista pública (navegador solo si faltan datos)
+    TT-->>R: perfil y videos
+    R->>DB: guardar_extraccion_tiktok
+  end
+  R-->>APP: resultado
+  APP-->>APP: aviso flotante y campana
+```
 
-Los comandos usan PowerShell (Windows). El orden recomendado es: local → Supabase → Render → GitHub Pages.
+GitHub Pages solo entrega archivos; quien habla con Supabase y Render es la app. La app de Expo Go hace lo mismo sin pasar por Pages.
 
-## 1. Ejecutar en local
+### Entidad-Relación (resumido)
 
-Requisitos: Node.js 22.13 o superior y Expo Go compatible con SDK 58. Para el servidor de análisis: Python 3.12 o superior y Google Chrome.
+```mermaid
+erDiagram
+  NEGOCIOS ||--o{ VENTAS : registra
+  NEGOCIOS ||--o{ GASTOS : registra
+  NEGOCIOS ||--o{ INVENTARIO : tiene
+  NEGOCIOS ||--o{ PROVEEDORES : contacta
+  NEGOCIOS ||--o{ AUDITORIAS_BENFORD : audita
+  NEGOCIOS ||--o{ TIKTOK_EXTRACCIONES : analiza
+  TIKTOK_EXTRACCIONES ||--o{ TIKTOK_VIDEOS : contiene
+  NEGOCIOS ||--o| PERFILES_BIG_FIVE : resume
+  NEGOCIOS ||--o| CODIGOS_RECUPERACION : protege
+
+  NEGOCIOS {
+    uuid id PK
+    uuid owner_id FK
+    text business_name
+    text business_type
+    boolean accepted_terms
+    text tiktok_username
+  }
+  VENTAS {
+    uuid negocio_id FK
+    text concepto
+    integer cantidad
+    bigint total_cents
+  }
+  GASTOS {
+    uuid negocio_id FK
+    text concepto
+    bigint total_cents
+  }
+  INVENTARIO {
+    uuid negocio_id FK
+    text nombre
+    numeric cantidad
+    bigint precio_cents
+    boolean es_servicio
+  }
+  PROVEEDORES {
+    uuid negocio_id FK
+    text nombre
+    text dia_visita
+    bigint monto_pagar_cents
+  }
+  TIKTOK_EXTRACCIONES {
+    uuid negocio_id FK
+    text username
+    bigint seguidores
+    text avatar_url
+    timestamptz capturado_el
+  }
+  CODIGOS_RECUPERACION {
+    uuid negocio_id PK
+    text codigo_hash
+  }
+```
+
+El diagrama completo está en la [guía de base de datos](docs-arquitectura/BASE-DE-DATOS-SUPABASE.md).
+
+## Estructura de carpetas
+
+```
+florece/
+├─ App.tsx, index.ts            Entrada de la app
+├─ src/
+│  ├─ core/domain/              Reglas: negocio, dinero, inventario, alertas, ideas, Benford, Big Five
+│  ├─ core/application/         Casos de uso, DTOs y análisis en segundo plano
+│  ├─ core/ports/               Contratos que el núcleo necesita
+│  ├─ infrastructure/
+│  │  ├─ database/supabase/     Repositorios, mappers y recuperación
+│  │  ├─ database/local/        Respaldo en AsyncStorage
+│  │  ├─ scrapers/              Cliente HTTP del servidor de análisis
+│  │  └─ ai/                    Flor por reglas
+│  ├─ presentation/
+│  │  ├─ screens/               Una por vista (Informes es ReportesScreen.tsx)
+│  │  ├─ hooks/                 Puente con los casos de uso, avisos y voz
+│  │  ├─ navigation/            Pestañas y pilas
+│  │  └─ design-system/         Tokens, temas y componentes (Atomic Design)
+│  └─ bootstrap/                Composición de dependencias
+├─ services/intelligence/       Servidor Python (mismo patrón hexagonal)
+│  ├─ src/serve_tiktok.py       API HTTP, clave y límite por minuto
+│  ├─ src/modules/data_collection/  domain, application e infrastructure
+│  ├─ tests/
+│  └─ Dockerfile
+├─ supabase/migrations/         SQL de 001 a 006
+├─ docs-arquitectura/           Guías de estudio
+├─ shared/big-five.json         Señales comunes a Python y TypeScript
+├─ tests/                       Pruebas de la app
+├─ .github/workflows/pages.yml  Publicación automática
+└─ render.yaml                  Servicio en Render
+```
+
+El árbol archivo por archivo está en la [guía de arquitectura](docs-arquitectura/ARQUITECTURA-HEXAGONAL-DDD.md).
+
+## Guía paso a paso
+
+Comandos en PowerShell (Windows). Orden recomendado: local → Supabase → Render → GitHub Pages.
+
+### 1. Instalar y correr en local
+
+Requisitos: Git, Node.js 22.13 o superior y, en el teléfono, Expo Go compatible con SDK 58.
 
 ```powershell
 git clone https://github.com/KarenGarciaDev/florece.git
 cd florece
 npm install
-npm start        # teléfono con Expo Go (misma red Wi-Fi)
-npm run web      # navegador
 ```
 
-Sin archivo `.env` la app funciona y guarda todo en el dispositivo. En ese modo no hay análisis de TikTok ni recuperación de datos.
+**Teléfono (Expo Go):**
 
-## 2. Supabase
+```powershell
+npm start
+```
+
+Con el teléfono en la misma red Wi-Fi, escanea el código QR (Android: desde Expo Go; iPhone: con la cámara).
+
+**Web:**
+
+```powershell
+npm run web
+```
+
+Sin `.env`, la app funciona y guarda en el dispositivo, pero sin análisis de TikTok ni recuperación.
+
+### 2. Configurar Supabase
 
 1. Crea un proyecto en [supabase.com](https://supabase.com).
 2. En **Authentication**, activa **Anonymous sign-ins**.
-3. En **SQL Editor** ejecuta, en orden, cada archivo de `supabase/migrations/`:
+3. En **SQL Editor**, ejecuta en este orden los archivos de `supabase/migrations/`:
 
 | Orden | Archivo | Añade |
 |---|---|---|
-| 1 | `001_initial_schema.sql` | Tablas base, RLS y función de guardado de TikTok |
+| 1 | `001_initial_schema.sql` | Tablas base, RLS y guardado de TikTok |
 | 2 | `002_precio_inventario.sql` | Precio de venta |
 | 3 | `003_mejoras_inventario_proveedores.sql` | Visitas y pagos a proveedores |
 | 4 | `004_servicios_catalogo.sql` | Servicios y rubro personalizado |
-| 5 | `005_perfil_tiktok.sql` | Foto y nombre de TikTok; `perfiles_big_five` |
+| 5 | `005_perfil_tiktok.sql` | Foto y nombre de TikTok, `perfiles_big_five` |
 | 6 | `006_recuperacion_negocio.sql` | Recuperación por nombre y código |
 
-Si la base ya existía, ejecuta solo los que falten.
+4. Crea el archivo de entorno:
 
-4. Copia `.env.example` como `.env` y complétalo con **Project Settings > API**:
+```powershell
+Copy-Item .env.example .env
+```
+
+5. Complétalo con los datos de **Project Settings > API**:
 
 ```
 EXPO_PUBLIC_SUPABASE_URL=https://tu-proyecto.supabase.co
@@ -106,14 +315,9 @@ EXPO_PUBLIC_SCRAPER_URL=http://192.168.1.20:8765
 EXPO_PUBLIC_SCRAPER_TOKEN=una-clave-larga-inventada-por-ti
 ```
 
-| Clave | Uso |
-|---|---|
-| `anon` | Pública; va en la app. RLS protege las filas |
-| `service_role` | Se salta RLS. **No se usa ni se publica** |
+Usa la clave `anon`, **nunca** `service_role`. Reinicia con `npx expo start --clear`.
 
-5. Reinicia con `npx expo start --clear`. Los datos guardados antes en el teléfono no se suben.
-
-### Servidor de análisis en local
+**Servidor de análisis en local** (opcional; necesita Python 3.12 o superior y Google Chrome):
 
 ```powershell
 cd services\intelligence
@@ -123,34 +327,13 @@ cd ..\..
 services\intelligence\.venv\Scripts\python.exe services\intelligence\src\serve_tiktok.py --lan
 ```
 
-En `.env`, la URL del scraper lleva la IPv4 de tu computadora (`ipconfig`), no `localhost`.
+En la URL del scraper va la IPv4 de tu computadora (`ipconfig`), no `localhost`. Opciones: `--manual` (Chrome visible), `--solo-respaldo` (solo capturas CSV), `--respaldo <carpeta>` y `--port`.
 
-| Opción | Efecto |
-|---|---|
-| `--manual` | Chrome visible para resolver una verificación a mano |
-| `--solo-respaldo` | No consulta TikTok; usa capturas CSV |
-| `--respaldo <carpeta>` | Carpeta de capturas |
-| `--port` | Puerto (por defecto `PORT` u 8765) |
+### 3. Desplegar el scraper con Docker en Render
 
-## 3. Docker y Render
+El `Dockerfile` parte de `python:3.12-slim-bookworm`, instala las dependencias y Chrome, copia solo `shared/` y el código Python, y ejecuta el servidor con un usuario sin privilegios.
 
-### Cómo está construido el contenedor
-
-`services/intelligence/Dockerfile`, con la **raíz del repositorio** como contexto:
-
-| Paso | Para qué |
-|---|---|
-| `FROM python:3.12-slim-bookworm` | Imagen base pequeña |
-| `ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright` | Navegador en una ruta común |
-| `COPY requirements.txt` + `pip install` | Capa cacheable: solo cambia si cambian las dependencias |
-| `apt-get install libatomic1` y `playwright install --with-deps chrome` | Chrome y sus librerías |
-| `COPY shared` y `COPY .../src` | Solo el código; ni capturas ni datos locales |
-| `useradd scraper` + `USER scraper` | El proceso no corre como root |
-| `CMD serve_tiktok.py --lan` | Escucha en `0.0.0.0` en el puerto `PORT` |
-
-`.dockerignore` deja fuera `node_modules`, `.env`, `.git`, `docs`, `assets`, `dist` y las capturas.
-
-Probar la imagen en local (Docker Desktop abierto):
+Probar antes en tu equipo (Docker Desktop abierto):
 
 ```powershell
 docker build -f services/intelligence/Dockerfile -t florece-scraper .
@@ -159,28 +342,23 @@ docker run --rm -p 8765:8765 -e SCRAPER_TOKEN=prueba florece-scraper
 
 `http://localhost:8765/health` debe responder `{"ok": true}`.
 
-### `render.yaml`
+En la nube:
 
-Es un *Blueprint*: describe un servicio web `runtime: docker`, plan `free`, con `dockerfilePath`, `dockerContext: .` y `healthCheckPath: /health`.
+1. En [render.com](https://render.com): **New > Blueprint** y elige el repositorio. Render lee `render.yaml`.
+2. Completa las variables:
 
 | Variable | Valor |
 |---|---|
-| `SCRAPER_TOKEN` | La genera Render (`generateValue`) |
-| `EXPO_PUBLIC_SUPABASE_URL` | Se escribe en el panel (`sync: false`) |
-| `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Se escribe en el panel |
-| `ALLOWED_ORIGIN` | `https://karengarciadev.github.io` (CORS) |
+| `SCRAPER_TOKEN` | La genera Render; cópiala para el paso 4 |
+| `EXPO_PUBLIC_SUPABASE_URL` | URL de tu proyecto |
+| `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Clave `anon` |
+| `ALLOWED_ORIGIN` | `https://karengarciadev.github.io` |
 
-### Desplegar
+3. Comprueba `https://<tu-servicio>.onrender.com/health`.
 
-1. En [render.com](https://render.com): **New > Blueprint** y elige el repositorio.
-2. Completa las variables marcadas y crea el servicio.
-3. Copia el valor de `SCRAPER_TOKEN` (pestaña *Environment*).
-4. Comprueba `https://<tu-servicio>.onrender.com/health`.
-5. Con **Auto-Deploy** activo, cada push a `main` reconstruye la imagen; si no, usa **Manual Deploy**.
+El plan gratuito se duerme, Chrome puede no caber en 512 MB y TikTok puede bloquear IPs de centros de datos.
 
-Ten en cuenta: el plan gratuito se duerme y pierde la caché en memoria (la de Supabase se mantiene); Chrome puede no caber en 512 MB; TikTok puede bloquear IPs de centros de datos.
-
-## 4. GitHub Actions y GitHub Pages
+### 4. GitHub Actions y GitHub Pages
 
 1. **Settings > Pages > Source:** GitHub Actions.
 2. **Settings > Secrets and variables > Actions > Variables:**
@@ -189,24 +367,16 @@ Ten en cuenta: el plan gratuito se duerme y pierde la caché en memoria (la de S
 |---|---|
 | `EXPO_PUBLIC_SUPABASE_URL` | URL del proyecto |
 | `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Clave `anon` |
-| `EXPO_PUBLIC_SCRAPER_URL` | URL de Render |
+| `EXPO_PUBLIC_SCRAPER_URL` | URL del servicio en Render |
 | `EXPO_PUBLIC_SCRAPER_TOKEN` | El `SCRAPER_TOKEN` de Render |
 
 3. Haz push a `main` o ejecuta el flujo desde **Actions**.
 
-`.github/workflows/pages.yml` hace:
+`pages.yml` hace `npm ci`, `typecheck`, pruebas, `expo export --platform web` y publica `dist/`. Las variables se incrustan al compilar: si cambian, vuelve a ejecutar el flujo. La ruta `/florece` sale de `experiments.baseUrl` en `app.json`.
 
-```mermaid
-flowchart LR
-  P["push a main"] --> C["checkout y Node 22"] --> I["npm ci"] --> T["typecheck y npm test"]
-  T --> E["expo export --platform web → dist/"] --> A["upload-pages-artifact"] --> D["deploy-pages"]
-```
+> **Seguridad:** todo `EXPO_PUBLIC_*` se puede leer en la web publicada, incluida la clave del scraper. Los datos los protege RLS. No reutilices esa clave y apaga el servicio si notas abuso.
 
-Si una comprobación falla, no se publica. Las variables se **incrustan al compilar**: tras cambiarlas hay que volver a ejecutar el flujo. La ruta `/florece` sale de `experiments.baseUrl` en `app.json`; cámbiala si cambia el nombre del repositorio. Las pruebas de Python no corren en este flujo.
-
-> **Seguridad:** todo `EXPO_PUBLIC_*` se puede leer en la web publicada, incluida la clave del scraper. El servidor exige además una sesión y limita las consultas por minuto, pero cualquiera puede crear una sesión anónima. No reutilices esa clave y apaga el servicio si notas abuso.
-
-## 5. Pruebas
+## Pruebas
 
 ```powershell
 npm run typecheck
@@ -216,13 +386,20 @@ $env:PYTHONPATH = "src"
 .venv\Scripts\python.exe -B -m unittest discover -s tests -v
 ```
 
-## Limitaciones actuales
+## Limitaciones
 
 - Flor y las ideas de video funcionan por reglas y plantillas, sin modelo de lenguaje.
-- La voz usa el reconocimiento del navegador (Chrome, Edge, Safari), que puede enviar el audio a su proveedor. En Expo Go y en navegadores sin esa función se escribe o se dicta con el teclado.
-- Los comentarios de TikTok casi nunca están visibles sin verificación; entonces se usan los temas que se repiten en los videos.
-- Sin código de recuperación no hay forma de traer los datos a otro equipo.
-- Con Supabase configurado, ventas, gastos, inventario y proveedores necesitan conexión.
+- La voz usa el reconocimiento del navegador, que puede enviar el audio a su proveedor. En Expo Go se dicta con el teclado.
+- Los comentarios de TikTok casi nunca están visibles sin verificación.
+- Sin el código de recuperación no se pueden traer los datos a otro equipo.
+- Con Supabase, ventas, gastos, inventario y proveedores necesitan conexión.
 - La materia prima solo suma ingresos; no se registra su consumo.
 - El Big Five es una estimación por palabras clave, no un test psicométrico.
+- TikTok restringe el acceso automatizado; en un producto comercial habría que usar su API oficial.
 - Los términos y condiciones son un borrador sin revisión legal.
+
+## Guías de estudio
+
+- [Arquitectura Hexagonal + DDD](docs-arquitectura/ARQUITECTURA-HEXAGONAL-DDD.md)
+- [Base de datos y Supabase](docs-arquitectura/BASE-DE-DATOS-SUPABASE.md)
+- [Flujo de datos e inteligencia](docs-arquitectura/FLUJO-DATOS-E-INTELIGENCIA.md)

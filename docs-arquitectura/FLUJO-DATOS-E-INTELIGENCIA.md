@@ -1,5 +1,7 @@
 # Flujo de datos e inteligencia
 
+> FLORECE **v1.0.0**. Resumen general, enlaces y puesta en marcha en el [README](../README.md).
+
 ## 1. Las 5 V del Big Data en FLORECE
 
 | V | Pregunta | En FLORECE |

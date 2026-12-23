@@ -1,5 +1,7 @@
 # Arquitectura Hexagonal + DDD
 
+> FLORECE **v1.0.0**. Resumen general, enlaces y puesta en marcha en el [README](../README.md).
+
 ## 1. La idea en una frase
 
 La lógica del negocio está en el centro y no sabe si hay una base de datos, un scraper o una pantalla. Todo lo externo se conecta por **puertos** (interfaces) mediante **adaptadores** (implementaciones).

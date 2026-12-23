@@ -2,7 +2,7 @@
   "expo": {
     "name": "FLORECE",
     "slug": "florece",
-    "version": "0.2.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "icon": "./assets/figma/logo.png",
