@@ -1,0 +1,232 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { generarUuid } from '../src/core/application/id';
+import { ConsultarAsistenteUseCase } from '../src/core/application/use-cases/ConsultarAsistenteUseCase';
+import { ObtenerPanelUseCase } from '../src/core/application/use-cases/ObtenerPanelUseCase';
+import { GuardarInventarioUseCase, RegistrarGastoUseCase, RegistrarVentaUseCase } from '../src/core/application/use-cases/RegistrarMovimientos';
+import { RegistrarNegocioUseCase } from '../src/core/application/use-cases/RegistrarNegocioUseCase';
+import { AnalizarPerfilTikTokUseCase } from '../src/core/application/use-cases/PerfilUseCases';
+import { AnalisisEnSegundoPlano } from '../src/core/application/AnalisisEnSegundoPlano';
+import { ObtenerUltimaExtraccionUseCase } from '../src/core/application/use-cases/PerfilUseCases';
+import { SincronizarAuditoriasUseCase } from '../src/core/application/use-cases/SincronizarAuditoriasUseCase';
+import { GuardarProveedorUseCase, ListarProveedoresUseCase } from '../src/core/application/use-cases/ProveedorUseCases';
+import { AnalizadorBigFiveService } from '../src/core/domain/AnalizadorBigFiveService';
+import { AuditorBenfordService } from '../src/core/domain/AuditorBenfordService';
+import { Dinero } from '../src/core/domain/Dinero';
+import { PerfilBigFive } from '../src/core/domain/PerfilBigFive';
+import { UsuarioNegocio } from '../src/core/domain/UsuarioNegocio';
+import { AsistenteFlorLocalAdapter } from '../src/infrastructure/ai/AsistenteFlorLocalAdapter';
+import { memoriaStore } from '../src/infrastructure/database/local/KeyValueStore';
+import { LocalExtraccionRepository, LocalMovimientoRepository, LocalNegocioRepository } from '../src/infrastructure/database/local/LocalRepositories';
+import { AnalisisJson, HttpTikTokScraperAdapter, mapearRespuesta } from '../src/infrastructure/scrapers/HttpTikTokScraperAdapter';
+
+const base = { id: '1', nombre: 'Panadería Luna', tipoNegocio: 'panaderia' as const, aceptoTerminos: true, perfilTikTok: null };
+
+test('TikTok es opcional y los términos obligatorios', () => {
+  const sinTikTok = UsuarioNegocio.crear({ ...base, perfilTikTok: '  ' });
+  assert.equal(sinTikTok.perfilTikTok, null);
+  assert.equal(sinTikTok.bigFive.origen, 'pendiente');
+  assert.equal(UsuarioNegocio.crear({ ...base, perfilTikTok: '@luna' }).perfilTikTok, 'luna');
+  assert.throws(() => UsuarioNegocio.crear({ ...base, aceptoTerminos: false }), /términos/);
+});
+
+test('Dinero trabaja en centavos enteros', () => {
+  assert.equal(Dinero.desdeTexto('0,1').sumar(Dinero.desdeTexto('0.2')).centavos, 30);
+  assert.equal(Dinero.deCentavos(123456).formatear(), '$1.234,56');
+  assert.equal(Dinero.cero().restar(Dinero.deCentavos(5)).formatear(), '-$0,05');
+  assert.throws(() => Dinero.deCentavos(1.5));
+  assert.throws(() => Dinero.desdeTexto('1.234'));
+});
+
+test('Benford distingue muestra insuficiente, conforme y anomalía', () => {
+  const auditor = new AuditorBenfordService();
+  assert.equal(auditor.auditar('ventas', [100, 200]).veredicto, 'muestra_insuficiente');
+  const geometrica = Array.from({ length: 200 }, (_, i) => Math.round(100 * 1.07 ** i));
+  assert.equal(auditor.auditar('ventas', geometrica).veredicto, 'conforme');
+  assert.equal(auditor.auditar('gastos', Array(50).fill(900)).veredicto, 'anomalia');
+});
+
+const json = (textos: string[]): AnalisisJson => ({
+  estado: 'completed', modo: 'en_vivo', mensaje: 'Datos obtenidos de TikTok.', persistido: false,
+  fuente: 'prueba', capturado_el: '2026-12-22T00:00:00+00:00', perfil: null, big_five: null,
+  videos: textos.map((descripcion, i) => ({
+    video_id: String(i), url: `u${i}`, descripcion, vistas: 1, me_gusta: 1, comentarios: 0,
+    guardados: 0, compartidos: 0, hashtags: [], textos_comentarios: [],
+  })),
+});
+
+test('el análisis respeta lo que ya guardó el servidor', async () => {
+  const negocios = new LocalNegocioRepository(memoriaStore());
+  const negocio = UsuarioNegocio.crear({ ...base, perfilTikTok: 'luna' });
+  const puntajes = { apertura: 10, responsabilidad: 20, extraversion: 30, amabilidad: 40, neuroticismo: 0 };
+  const caso = (respuesta: AnalisisJson) => new AnalizarPerfilTikTokUseCase(
+    { disponible: true, analizar: async () => mapearRespuesta('luna', respuesta) },
+    negocios, new LocalExtraccionRepository(memoriaStore()), new AnalizadorBigFiveService(),
+  ).ejecutar(negocio);
+
+  const remoto = await caso({ ...json([]), persistido: true, big_five: { origen: 'estimado', puntajes } });
+  assert.equal(remoto.bigFive?.puntajes?.amabilidad, 40);
+  assert.equal(await negocios.obtener(), null); // no se duplica la escritura
+
+  await negocios.guardar(negocio);
+  const local = await caso(json(['Gracias', 'Nuevo', 'Ven hoy!']));
+  assert.equal(local.bigFive?.puntajes?.amabilidad, 33);
+  assert.equal((await negocios.obtener())?.bigFive.origen, 'estimado');
+});
+
+test('Big Five queda pendiente sin textos y estima con publicaciones', () => {
+  const analizador = new AnalizadorBigFiveService();
+  const respuesta = (textos: string[]) => mapearRespuesta('luna', json(textos)).datos;
+  assert.equal(analizador.analizar(respuesta([])).origen, 'pendiente');
+  const perfil = analizador.analizar(respuesta(['Gracias familia', 'Nuevo sabor', 'Ven hoy!']));
+  assert.equal(perfil.origen, 'estimado');
+  assert.equal(perfil.puntajes?.amabilidad, 33);
+});
+
+test('flujo completo con repositorios locales', async () => {
+  const store = memoriaStore();
+  const negocios = new LocalNegocioRepository(store);
+  const movimientos = new LocalMovimientoRepository(store);
+  const negocio = await new RegistrarNegocioUseCase(negocios, generarUuid).ejecutar(base);
+  assert.equal((await negocios.obtener())?.nombre, 'Panadería Luna');
+
+  await new GuardarInventarioUseCase(movimientos, generarUuid).ejecutar(negocio.id, { nombre: 'Croissant', categoria: 'producto', cantidad: 10, unidad: 'u', minimo: 9, precio: '2' });
+  const vender = new RegistrarVentaUseCase(movimientos, generarUuid);
+  const [croissant] = await movimientos.listarInventario(negocio.id);
+  await Promise.all([
+    vender.ejecutar(negocio.id, { productoId: croissant.id, cantidad: 2 }),
+    new RegistrarGastoUseCase(movimientos, generarUuid).ejecutar(negocio.id, { concepto: 'Harina', total: '1,50' }),
+  ]);
+
+  const panel = new ObtenerPanelUseCase(movimientos, new AuditorBenfordService());
+  const resumen = await panel.ejecutar(negocio.id, 'hoy');
+  assert.equal(resumen.ganancia.centavos, 250);
+  assert.equal(resumen.inventario[0].cantidad, 8);
+  assert.equal(resumen.alertas.length, 1);
+  const flor = new ConsultarAsistenteUseCase(
+    new AsistenteFlorLocalAdapter(), panel, new SincronizarAuditoriasUseCase(movimientos, new AuditorBenfordService()),
+  );
+  assert.match(await flor.ejecutar(negocio, '¿Qué necesito comprar?'), /Croissant/);
+});
+
+test('el registro dispara el análisis sin esperarlo y todo sobrevive a un reinicio', async () => {
+  const store = memoriaStore();
+  let terminar!: () => void;
+  const respuesta = new Promise<void>((resolve) => (terminar = resolve));
+  let llamadas = 0;
+  const crear = () => new AnalisisEnSegundoPlano(new AnalizarPerfilTikTokUseCase(
+    { disponible: true, analizar: async () => { llamadas++; await respuesta; return mapearRespuesta('luna', json(['Gracias', 'Nuevo', 'Ven hoy!'])); } },
+    new LocalNegocioRepository(store), new LocalExtraccionRepository(store), new AnalizadorBigFiveService(),
+  ));
+  const analisis = crear();
+  const negocio = await new RegistrarNegocioUseCase(new LocalNegocioRepository(store), generarUuid, analisis)
+    .ejecutar({ ...base, perfilTikTok: 'luna' });
+  assert.equal(analisis.estado(negocio.id)?.fase, 'en_curso'); // el registro ya terminó
+  analisis.iniciar(negocio);
+  const fin = new Promise<void>((resolve) => analisis.suscribir(resolve));
+  terminar();
+  await fin;
+  assert.equal(llamadas, 1);
+  assert.equal(analisis.estado(negocio.id)?.fase, 'terminado');
+
+  // "Reinicio": repositorios nuevos sobre el mismo almacenamiento.
+  const releido = await new LocalNegocioRepository(store).obtener();
+  assert.equal(releido?.bigFive.origen, 'estimado');
+  const extraccion = await new ObtenerUltimaExtraccionUseCase(new LocalExtraccionRepository(store)).ejecutar(releido!);
+  assert.equal(extraccion?.datos.publicaciones.length, 3);
+  assert.ok(extraccion.datos.capturadoEl instanceof Date);
+});
+
+test('sin TikTok no se dispara ningún análisis', async () => {
+  let llamadas = 0;
+  await new RegistrarNegocioUseCase(new LocalNegocioRepository(memoriaStore()), generarUuid, { iniciar: () => llamadas++ }).ejecutar(base);
+  assert.equal(llamadas, 0);
+});
+
+test('Benford se guarda al registrar, sin duplicar, y Flor lo recibe', async () => {
+  const movimientos = new LocalMovimientoRepository(memoriaStore());
+  let guardados = 0;
+  const original = movimientos.guardarAuditoria.bind(movimientos);
+  movimientos.guardarAuditoria = (id, r) => (guardados++, original(id, r));
+  const sincronizar = new SincronizarAuditoriasUseCase(movimientos, new AuditorBenfordService());
+  await new RegistrarGastoUseCase(movimientos, generarUuid, sincronizar).ejecutar('1', { concepto: 'Harina', total: '9' });
+  assert.equal((await movimientos.listarAuditorias('1'))[0].fuente, 'gastos');
+  await sincronizar.ejecutar('1');
+  assert.equal(guardados, 1);
+  const flor = new ConsultarAsistenteUseCase(
+    new AsistenteFlorLocalAdapter(), new ObtenerPanelUseCase(movimientos, new AuditorBenfordService()), sincronizar,
+  );
+  assert.match(await flor.ejecutar(UsuarioNegocio.crear(base), 'auditoría'), /gastos: muestra insuficiente \(1 datos\)/);
+});
+
+test('la venta calcula el total, respeta el stock y solo usa productos del inventario', async () => {
+  const movimientos = new LocalMovimientoRepository(memoriaStore());
+  const inventario = new GuardarInventarioUseCase(movimientos, generarUuid);
+  const vender = new RegistrarVentaUseCase(movimientos, generarUuid);
+  await assert.rejects(vender.ejecutar('1', { productoId: 'no-existe', cantidad: 1 }), /Inventario/);
+  await assert.rejects(inventario.ejecutar('1', { nombre: 'Pan', categoria: 'producto', cantidad: 5, unidad: 'u', minimo: 0 }), /precio/);
+  const pan = await inventario.ejecutar('1', { nombre: 'Pan', categoria: 'producto', cantidad: 5, unidad: 'u', minimo: 0, precio: '0,35' });
+  await assert.rejects(vender.ejecutar('1', { productoId: pan.id, cantidad: 6 }), /Solo hay 5/);
+  await assert.rejects(vender.ejecutar('1', { productoId: pan.id, cantidad: 1.5 }), /entero/);
+
+  // Dos ventas simultáneas no pueden vender más de lo que hay.
+  const resultados = await Promise.allSettled([3, 3].map((cantidad) => vender.ejecutar('1', { productoId: pan.id, cantidad })));
+  assert.deepEqual(resultados.map((r) => r.status), ['fulfilled', 'rejected']);
+  assert.equal((await movimientos.listarVentas('1'))[0].total.centavos, 105);
+  assert.equal((await movimientos.listarInventario('1'))[0].cantidad, 2);
+
+  // Si la venta no se guarda, el stock vuelve.
+  movimientos.guardarVenta = async () => { throw new Error('sin red'); };
+  await assert.rejects(vender.ejecutar('1', { productoId: pan.id, cantidad: 1 }), /sin red/);
+  assert.equal((await movimientos.listarInventario('1'))[0].cantidad, 2);
+});
+
+test('un Big Five manual guardado antes vuelve a pendiente', () => {
+  const puntajes = { apertura: 50, responsabilidad: 50, extraversion: 50, amabilidad: 50, neuroticismo: 50 };
+  assert.equal(PerfilBigFive.reconstruir('manual', puntajes).origen, 'pendiente');
+  assert.equal(PerfilBigFive.reconstruir('estimado', puntajes).origen, 'estimado');
+});
+
+test('proveedores: valida, edita sin duplicar y Flor los conoce', async () => {
+  const movimientos = new LocalMovimientoRepository(memoriaStore());
+  const guardar = new GuardarProveedorUseCase(movimientos, generarUuid);
+  await assert.rejects(guardar.ejecutar('1', { nombre: 'Molino', insumo: '', telefono: '', notas: '' }), /provee/);
+  await assert.rejects(guardar.ejecutar('1', { nombre: 'Molino', insumo: 'harina', telefono: 'abc', notas: '' }), /teléfono/);
+  const molino = await guardar.ejecutar('1', { nombre: 'Molino', insumo: 'harina', telefono: '099 123 4567', notas: '' });
+  await guardar.ejecutar('1', { id: molino.id, nombre: 'Molino Sur', insumo: 'harina', telefono: '', notas: '' });
+  const lista = await new ListarProveedoresUseCase(movimientos).ejecutar('1');
+  assert.deepEqual(lista.map((p) => p.nombre), ['Molino Sur']);
+  const sincronizar = new SincronizarAuditoriasUseCase(movimientos, new AuditorBenfordService());
+  const flor = new ConsultarAsistenteUseCase(
+    new AsistenteFlorLocalAdapter(), new ObtenerPanelUseCase(movimientos, new AuditorBenfordService()), sincronizar, movimientos,
+  );
+  assert.match(await flor.ejecutar(UsuarioNegocio.crear(base), '¿A quién debo pagar?'), /Molino Sur/);
+});
+
+test('cerrar sesión olvida el negocio y un análisis pendiente no lo resucita', async () => {
+  const store = memoriaStore();
+  const negocios = new LocalNegocioRepository(store);
+  const negocio = UsuarioNegocio.crear({ ...base, perfilTikTok: 'luna' });
+  await negocios.guardar(negocio);
+  await negocios.cerrarSesion();
+  await new AnalizarPerfilTikTokUseCase(
+    { disponible: true, analizar: async () => mapearRespuesta('luna', json(['Gracias', 'Nuevo', 'Ven hoy!'])) },
+    negocios, new LocalExtraccionRepository(store), new AnalizadorBigFiveService(),
+  ).ejecutar(negocio);
+  assert.equal(await negocios.obtener(), null);
+});
+
+test('el adaptador reintenta mientras el servidor despierta', async () => {
+  let intentos = 0;
+  const pedir = (async () => {
+    intentos++;
+    if (intentos === 1) throw new TypeError('sin conexión');
+    if (intentos === 2) return new Response('', { status: 503 });
+    return new Response(JSON.stringify(json([])), { status: 200 });
+  }) as typeof fetch;
+  const adaptador = new HttpTikTokScraperAdapter('https://x', 'k', undefined, 1, pedir);
+  assert.equal((await adaptador.analizar('1', 'luna', 10)).modo, 'en_vivo');
+  assert.equal(intentos, 3);
+  const caido = new HttpTikTokScraperAdapter('https://x', 'k', undefined, 1, (async () => { throw new TypeError(); }) as typeof fetch);
+  await assert.rejects(caido.analizar('1', 'luna', 10), /dormido/);
+});
