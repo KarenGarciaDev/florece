@@ -8,6 +8,6 @@ class SocialDataProvider(Protocol):
     def collect(
         self,
         username: str,
-        max_posts: int
+        max_posts: int | None
     ) -> CollectionResult:
         ...

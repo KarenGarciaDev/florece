@@ -1,0 +1,10 @@
+**/node_modules
+**/.venv
+**/__pycache__
+**/Resultados
+.env
+.env.*
+.git
+docs
+assets
+dist

@@ -10,7 +10,7 @@ class CollectSocialData:
     def execute(
         self,
         username: str,
-        max_posts: int = 10
+        max_posts: int | None = 10
     ) -> CollectionResult:
 
         username = username.strip().removeprefix("@")
@@ -18,7 +18,7 @@ class CollectSocialData:
         if not username:
             raise ValueError("El usuario es obligatorio")
 
-        if type(max_posts) is not int or not 1 <= max_posts <= 30:
+        if max_posts is not None and (type(max_posts) is not int or not 1 <= max_posts <= 30):
             raise ValueError("El limite debe estar entre 1 y 30")
 
         return self.provider.collect(username, max_posts)

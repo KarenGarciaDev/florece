@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: florece-scraper
+    runtime: docker
+    plan: free
+    dockerfilePath: ./services/intelligence/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: SCRAPER_TOKEN
+        generateValue: true
+      - key: EXPO_PUBLIC_SUPABASE_URL
+        sync: false
+      - key: EXPO_PUBLIC_SUPABASE_ANON_KEY
+        sync: false
+      - key: ALLOWED_ORIGIN
+        sync: false

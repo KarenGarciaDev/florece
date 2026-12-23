@@ -12,6 +12,8 @@ class SocialProfile:
     followers: int | None
     total_posts: int | None
     profile_likes: int | None
+    following: int | None = None
+    biography: str | None = None
 
 
 @dataclass(frozen=True)
@@ -25,5 +27,8 @@ class CollectionResult:
         "unavailable"
     ]
     collected_at: datetime
-    requested_posts: int
+    requested_posts: int | None
     source: str
+    verification_pending: bool = False
+    discovered_urls: tuple[str, ...] = ()
+    interruption_reason: str | None = None

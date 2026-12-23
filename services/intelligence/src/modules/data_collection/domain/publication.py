@@ -53,3 +53,5 @@ class Publication:
     description: str
     url: str
     metrics: PublicationMetrics
+    hashtags: tuple[str, ...] = ()
+    comment_texts: tuple[str, ...] = ()
