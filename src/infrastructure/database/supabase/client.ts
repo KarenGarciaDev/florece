@@ -22,13 +22,7 @@ export function crearClienteSupabase(url: string, anonKey: string) {
     await sesion;
     return client;
   };
-  const cerrarSesion = async () => {
-    // 'local': basta con olvidar la sesión en este dispositivo, funciona sin red.
-    const { error } = await client.auth.signOut({ scope: 'local' });
-    if (error) throw new Error(`Supabase: ${error.message}`);
-    sesion = null;
-  };
-  return { conSesion, cerrarSesion };
+  return { conSesion };
 }
 
 export type ConSesion = () => Promise<SupabaseClient>;

@@ -3,6 +3,7 @@ import { AuditorBenfordService } from '../../domain/AuditorBenfordService';
 import { Dinero } from '../../domain/Dinero';
 import { Venta } from '../../domain/Venta';
 import { MovimientoRepository } from '../../ports/MovimientoRepository';
+import { ProveedorRepository } from '../../ports/ProveedorRepository';
 import { PanelNegocio, Periodo } from '../dtos';
 
 export function inicioDelPeriodo(periodo: Periodo, ahora: Date): Date {
@@ -24,13 +25,19 @@ function topProducto(ventas: Venta[]): PanelNegocio['topProducto'] {
 }
 
 export class ObtenerPanelUseCase {
-  constructor(private readonly movimientos: MovimientoRepository, private readonly auditor: AuditorBenfordService) {}
+  constructor(
+    private readonly movimientos: MovimientoRepository,
+    private readonly auditor: AuditorBenfordService,
+    private readonly proveedores?: ProveedorRepository,
+  ) {}
 
   async ejecutar(negocioId: string, periodo: Periodo, ahora = new Date()): Promise<PanelNegocio> {
-    const [todasVentas, todosGastos, inventario] = await Promise.all([
+    const [todasVentas, todosGastos, inventario, proveedores] = await Promise.all([
       this.movimientos.listarVentas(negocioId),
       this.movimientos.listarGastos(negocioId),
       this.movimientos.listarInventario(negocioId),
+      // Los avisos de pago no deben impedir ver el panel.
+      this.proveedores?.listar(negocioId).catch(() => []) ?? [],
     ]);
     const desde = inicioDelPeriodo(periodo, ahora);
     const ventas = todasVentas.filter((v) => v.fecha >= desde).sort((a, b) => +b.fecha - +a.fecha);
@@ -39,12 +46,16 @@ export class ObtenerPanelUseCase {
     const totalGastos = gastos.reduce((s, g) => s.sumar(g.total), Dinero.cero());
     // La auditoría usa todo el historial: Benford necesita muestra amplia.
     const auditorias = this.auditar(todasVentas.map((v) => v.total.centavos), todosGastos.map((g) => g.total.centavos), inventario.map((i) => i.cantidad));
+    const hoy = inicioDelPeriodo('hoy', ahora);
+    const sumarDesdeHoy = (filas: readonly { fecha: Date; total: Dinero }[]) =>
+      filas.filter((f) => f.fecha >= hoy).reduce((s, f) => s.sumar(f.total), Dinero.cero());
+    const gananciaHoy = sumarDesdeHoy(todasVentas).restar(sumarDesdeHoy(todosGastos));
     return {
       ventas, gastos, inventario, totalVentas, totalGastos,
       ganancia: totalVentas.restar(totalGastos),
       topProducto: topProducto(ventas),
       auditorias,
-      alertas: generarAlertas(inventario, auditorias),
+      alertas: generarAlertas({ inventario, auditorias, gananciaHoy, proveedores, ahora }),
     };
   }
 

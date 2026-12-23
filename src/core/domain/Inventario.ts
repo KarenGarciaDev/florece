@@ -12,11 +12,13 @@ export class Inventario {
     readonly unidad: string,
     readonly minimo: number,
     readonly precio: Dinero | null,
+    /** Fecha del último ingreso; null en registros antiguos. */
+    readonly fechaActualizacion: Date | null,
   ) {}
 
   static crear(datos: {
     id: string; nombre: string; categoria: CategoriaInventario;
-    cantidad: number; unidad: string; minimo: number; precio?: Dinero | null;
+    cantidad: number; unidad: string; minimo: number; precio?: Dinero | null; fechaActualizacion?: Date | null;
   }): Inventario {
     const nombre = datos.nombre.trim();
     if (!nombre) throw new Error('Escribe el nombre');
@@ -25,7 +27,12 @@ export class Inventario {
     }
     const precio = datos.precio ?? null;
     if (precio && precio.centavos <= 0) throw new Error('El precio debe ser mayor que cero');
-    return new Inventario(datos.id, nombre, datos.categoria, datos.cantidad, datos.unidad.trim() || 'u', datos.minimo, precio);
+    return new Inventario(datos.id, nombre, datos.categoria, datos.cantidad, datos.unidad.trim() || 'u', datos.minimo, precio, datos.fechaActualizacion ?? null);
+  }
+
+  /** Dos nombres son el mismo sin importar mayúsculas ni espacios. */
+  static claveNombre(nombre: string): string {
+    return nombre.toLowerCase().replace(/\s+/g, '');
   }
 
   get bajoMinimo(): boolean {

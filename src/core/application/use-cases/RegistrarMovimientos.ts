@@ -65,23 +65,48 @@ export class RegistrarGastoUseCase {
   }
 }
 
+/** Registra un ingreso: si el nombre ya existe, suma al stock en lugar de crear otra fila. */
 export class GuardarInventarioUseCase {
+  // En cola: dos ingresos seguidos no deben leer el mismo stock.
+  private cola: Promise<unknown> = Promise.resolve();
+
   constructor(
     private readonly movimientos: MovimientoRepository,
     private readonly generarId: GenerarId,
     private readonly auditorias?: SincronizarAuditoriasUseCase,
   ) {}
 
-  async ejecutar(negocioId: string, dto: InventarioDTO): Promise<Inventario> {
-    const existentes = await this.movimientos.listarInventario(negocioId);
-    const previo = existentes.find(
-      (i) => i.categoria === dto.categoria && i.nombre.toLowerCase() === dto.nombre.trim().toLowerCase(),
+  ejecutar(negocioId: string, dto: InventarioDTO): Promise<Inventario> {
+    const tarea = this.cola.then(() => this.ingresar(negocioId, dto));
+    this.cola = tarea.catch(() => undefined);
+    return tarea;
+  }
+
+  private async ingresar(negocioId: string, dto: InventarioDTO): Promise<Inventario> {
+    const clave = Inventario.claveNombre(dto.nombre);
+    const previo = (await this.movimientos.listarInventario(negocioId)).find(
+      (i) => i.categoria === dto.categoria && Inventario.claveNombre(i.nombre) === clave,
     );
-    if (dto.categoria === 'producto' && !dto.precio?.trim()) throw new Error('Escribe el precio unitario del producto');
+    const unidad = dto.unidad.trim();
+    if (previo && unidad && unidad.toLowerCase() !== previo.unidad.toLowerCase()) {
+      throw new Error(`${previo.nombre} se registra en ${previo.unidad}: usa esa unidad o deja el campo vacío`);
+    }
+    let precio: Dinero | null = null;
+    if (dto.categoria === 'producto') {
+      precio = dto.precio?.trim() ? Dinero.desdeTexto(dto.precio) : previo?.precio ?? null;
+      if (!precio) throw new Error('Escribe el precio unitario del producto');
+    }
+    // Se valida lo ingresado antes de sumarlo: un ingreso nunca resta.
+    if (!Number.isFinite(dto.cantidad) || dto.cantidad < 0) throw new Error('Escribe la cantidad que ingresa');
     const item = Inventario.crear({
-      ...dto,
       id: previo?.id ?? this.generarId(),
-      precio: dto.categoria === 'producto' ? Dinero.desdeTexto(dto.precio!) : null,
+      nombre: previo?.nombre ?? dto.nombre,
+      categoria: dto.categoria,
+      cantidad: Math.round(((previo?.cantidad ?? 0) + dto.cantidad) * 1000) / 1000,
+      unidad: previo?.unidad ?? unidad,
+      minimo: dto.minimo ?? previo?.minimo ?? 0,
+      precio,
+      fechaActualizacion: new Date(),
     });
     await this.movimientos.guardarInventario(negocioId, item);
     await auditar(this.auditorias, negocioId);

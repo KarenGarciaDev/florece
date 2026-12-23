@@ -4,6 +4,9 @@ export interface KeyValueStore {
   removeItem(key: string): Promise<void>;
 }
 
+/** Id del negocio activo; cadena vacía = ninguno. */
+export const CLAVE_ACTIVO = 'florece:negocioActivo';
+
 export function memoriaStore(): KeyValueStore {
   const datos = new Map<string, string>();
   return {

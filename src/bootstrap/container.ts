@@ -7,7 +7,7 @@ import { ObtenerPanelUseCase } from '../core/application/use-cases/ObtenerPanelU
 import { AnalizarPerfilTikTokUseCase, ObtenerUltimaExtraccionUseCase } from '../core/application/use-cases/PerfilUseCases';
 import { GuardarInventarioUseCase, RegistrarGastoUseCase, RegistrarVentaUseCase } from '../core/application/use-cases/RegistrarMovimientos';
 import { GuardarProveedorUseCase, ListarProveedoresUseCase } from '../core/application/use-cases/ProveedorUseCases';
-import { RegistrarNegocioUseCase } from '../core/application/use-cases/RegistrarNegocioUseCase';
+import { RegistrarNegocioUseCase, VincularTikTokUseCase } from '../core/application/use-cases/RegistrarNegocioUseCase';
 import { SincronizarAuditoriasUseCase } from '../core/application/use-cases/SincronizarAuditoriasUseCase';
 import { AnalizadorBigFiveService } from '../core/domain/AnalizadorBigFiveService';
 import { AuditorBenfordService } from '../core/domain/AuditorBenfordService';
@@ -23,7 +23,7 @@ const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 const supabase = url && anonKey ? crearClienteSupabase(url, anonKey) : null;
 const db = supabase?.conSesion ?? null;
 
-const negocios = db ? new SupabaseNegocioRepository(db, supabase!.cerrarSesion) : new LocalNegocioRepository(AsyncStorage);
+const negocios = db ? new SupabaseNegocioRepository(db, AsyncStorage) : new LocalNegocioRepository(AsyncStorage);
 const movimientos = db ? new SupabaseMovimientoRepository(db) : new LocalMovimientoRepository(AsyncStorage);
 // Ambos adaptadores de movimientos implementan también ProveedorRepository.
 const copiaLocal = new LocalExtraccionRepository(AsyncStorage);
@@ -34,7 +34,7 @@ const scraper = new HttpTikTokScraperAdapter(
   db ? async () => (await (await db()).auth.getSession()).data.session?.access_token ?? null : undefined,
 );
 const auditor = new AuditorBenfordService();
-const obtenerPanel = new ObtenerPanelUseCase(movimientos, auditor);
+const obtenerPanel = new ObtenerPanelUseCase(movimientos, auditor, movimientos);
 const sincronizarAuditorias = new SincronizarAuditoriasUseCase(movimientos, auditor);
 const analisis = new AnalisisEnSegundoPlano(
   new AnalizarPerfilTikTokUseCase(scraper, negocios, extracciones, new AnalizadorBigFiveService()),
@@ -45,6 +45,7 @@ export const casosDeUso = {
   analisis,
   registrarNegocio: new RegistrarNegocioUseCase(negocios, generarUuid, analisis),
   registrarVenta: new RegistrarVentaUseCase(movimientos, generarUuid, sincronizarAuditorias),
+  vincularTikTok: new VincularTikTokUseCase(negocios, analisis),
   registrarGasto: new RegistrarGastoUseCase(movimientos, generarUuid, sincronizarAuditorias),
   guardarInventario: new GuardarInventarioUseCase(movimientos, generarUuid, sincronizarAuditorias),
   obtenerPanel,

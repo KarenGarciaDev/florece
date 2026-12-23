@@ -22,7 +22,7 @@ export interface VentaRow { id: string; negocio_id: string; concepto: string; ca
 export interface GastoRow { id: string; negocio_id: string; concepto: string; total_cents: number; created_at: string }
 export interface InventarioRow {
   id: string; negocio_id: string; nombre: string; categoria: string;
-  cantidad: number; unidad: string; minimo: number; precio_cents?: number | null;
+  cantidad: number; unidad: string; minimo: number; precio_cents?: number | null; updated_at?: string;
 }
 
 export const NegocioMapper = {
@@ -67,9 +67,11 @@ export const InventarioMapper = {
       id: r.id, nombre: r.nombre, categoria: r.categoria as CategoriaInventario,
       cantidad: Number(r.cantidad), unidad: r.unidad, minimo: Number(r.minimo),
       precio: r.precio_cents == null ? null : Dinero.deCentavos(Number(r.precio_cents)),
+      fechaActualizacion: r.updated_at ? new Date(r.updated_at) : null,
     }),
   toPersistence: (negocioId: string, i: Inventario): InventarioRow => ({
     id: i.id, negocio_id: negocioId, nombre: i.nombre, categoria: i.categoria, cantidad: i.cantidad, unidad: i.unidad, minimo: i.minimo, precio_cents: i.precio?.centavos ?? null,
+    ...(i.fechaActualizacion ? { updated_at: i.fechaActualizacion.toISOString() } : {}),
   }),
 };
 
@@ -148,11 +150,14 @@ export const ExtraccionMapper = {
   }),
 };
 
-export interface ProveedorRow { id: string; negocio_id: string; nombre: string; insumo: string; telefono: string; notas: string }
+export interface ProveedorRow { id: string; negocio_id: string; nombre: string; insumo: string; telefono: string; notas: string; dia_visita?: string; monto_pagar_cents?: number }
 
 export const ProveedorMapper = {
-  toDomain: (r: ProveedorRow): Proveedor => Proveedor.crear(r),
+  toDomain: (r: ProveedorRow): Proveedor => Proveedor.crear({
+    ...r, diaVisita: r.dia_visita, montoPagar: Dinero.deCentavos(Number(r.monto_pagar_cents ?? 0)),
+  }),
   toPersistence: (negocioId: string, p: Proveedor): ProveedorRow => ({
     id: p.id, negocio_id: negocioId, nombre: p.nombre, insumo: p.insumo, telefono: p.telefono, notas: p.notas,
+    dia_visita: p.diaVisita, monto_pagar_cents: p.montoPagar.centavos,
   }),
 };

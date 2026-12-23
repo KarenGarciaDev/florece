@@ -59,6 +59,13 @@ export class UsuarioNegocio {
     return usuario;
   }
 
+  /** Vincula (o cambia) la cuenta después del registro; el perfil vuelve a pendiente. */
+  conTikTok(usuario: string): UsuarioNegocio {
+    const perfilTikTok = UsuarioNegocio.normalizarTikTok(usuario);
+    if (!perfilTikTok) throw new Error('Escribe tu usuario de TikTok');
+    return new UsuarioNegocio(this.id, this.nombre, this.tipoNegocio, true, perfilTikTok, PerfilBigFive.pendiente());
+  }
+
   conBigFive(bigFive: PerfilBigFive): UsuarioNegocio {
     return new UsuarioNegocio(this.id, this.nombre, this.tipoNegocio, true, this.perfilTikTok, bigFive);
   }

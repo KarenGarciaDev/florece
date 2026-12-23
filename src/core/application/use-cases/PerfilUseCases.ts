@@ -31,9 +31,9 @@ export class AnalizarPerfilTikTokUseCase {
     try {
       await this.extracciones.guardar(negocio.id, extraccion, persistido);
       if (perfil && !persistido) {
-        // Si cerró sesión o cambió de negocio mientras tanto, no se toca nada.
-        const actual = await this.negocios.obtener();
-        if (actual?.id === negocio.id) await this.negocios.guardar(actual.conBigFive(perfil));
+        // Se guarda en su negocio aunque ahora haya otro activo.
+        const actual = (await this.negocios.listar()).find((n) => n.id === negocio.id);
+        if (actual) await this.negocios.guardar(actual.conBigFive(perfil));
       }
     } catch (e) {
       aviso += ` No se pudo guardar: ${(e as Error).message}`;

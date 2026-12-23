@@ -19,8 +19,9 @@ export interface InventarioDTO {
   categoria: CategoriaInventario;
   cantidad: number;
   unidad: string;
-  minimo: number;
-  /** Precio unitario en texto; obligatorio para productos. */
+  /** Sin indicar, se conserva el anterior (0 si es nuevo). */
+  minimo?: number;
+  /** Precio unitario en texto; obligatorio para un producto nuevo. */
   precio?: string;
 }
 
@@ -37,4 +38,4 @@ export interface PanelNegocio {
   auditorias: ResultadoBenford[];
   alertas: Alerta[];
 }
-export interface ProveedorDTO { id?: string; nombre: string; insumo: string; telefono: string; notas: string }
+export interface ProveedorDTO { id?: string; nombre: string; insumo: string; telefono: string; diaVisita?: string; montoPagar?: string; notas: string }

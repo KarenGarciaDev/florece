@@ -11,26 +11,55 @@ import { MovimientoRepository } from '../../../core/ports/MovimientoRepository';
 import { NegocioRepository } from '../../../core/ports/NegocioRepository';
 import {
   AuditoriaMapper, AuditoriaRow, GastoMapper, GastoRow, InventarioMapper, InventarioRow,
-  NegocioMapper, ProveedorMapper, ProveedorRow, VentaMapper, VentaRow,
+  NegocioMapper, NegocioRow, ProveedorMapper, ProveedorRow, VentaMapper, VentaRow,
 } from '../supabase/mappers';
-import { KeyValueStore } from './KeyValueStore';
+import { CLAVE_ACTIVO, KeyValueStore } from './KeyValueStore';
 
 const CLAVE = 'florece:';
 
 export class LocalNegocioRepository implements NegocioRepository {
+  private cola: Promise<unknown> = Promise.resolve();
+
   constructor(private readonly store: KeyValueStore) {}
 
+  private async filas(): Promise<NegocioRow[]> {
+    const raw = await this.store.getItem(CLAVE + 'negocios');
+    if (raw) return JSON.parse(raw);
+    // Versiones anteriores guardaban un solo negocio.
+    const anterior = await this.store.getItem(CLAVE + 'negocio');
+    return anterior ? [JSON.parse(anterior)] : [];
+  }
+
   async obtener(): Promise<UsuarioNegocio | null> {
-    const raw = await this.store.getItem(CLAVE + 'negocio');
-    return raw ? NegocioMapper.toDomain(JSON.parse(raw)) : null;
+    const activo = await this.store.getItem(CLAVE_ACTIVO);
+    if (activo === '') return null;
+    const filas = await this.filas();
+    // Sin marca: instalación anterior con un único negocio.
+    const fila = activo === null ? (await this.store.getItem(CLAVE + 'negocio')) && filas[0] : filas.find((f) => f.id === activo);
+    return fila ? NegocioMapper.toDomain(fila) : null;
   }
 
-  async guardar(negocio: UsuarioNegocio): Promise<void> {
-    await this.store.setItem(CLAVE + 'negocio', JSON.stringify(NegocioMapper.toPersistence(negocio)));
+  async listar(): Promise<UsuarioNegocio[]> {
+    return (await this.filas()).map(NegocioMapper.toDomain);
   }
 
-  async cerrarSesion(): Promise<void> {
-    await this.store.removeItem(CLAVE + 'negocio');
+  guardar(negocio: UsuarioNegocio): Promise<void> {
+    const tarea = this.cola.then(async () => {
+      const fila = NegocioMapper.toPersistence(negocio);
+      const filas = await this.filas();
+      const nuevas = filas.some((f) => f.id === fila.id) ? filas.map((f) => (f.id === fila.id ? fila : f)) : [...filas, fila];
+      await this.store.setItem(CLAVE + 'negocios', JSON.stringify(nuevas));
+    });
+    this.cola = tarea.catch(() => undefined);
+    return tarea;
+  }
+
+  activar(negocioId: string) {
+    return this.store.setItem(CLAVE_ACTIVO, negocioId);
+  }
+
+  desactivar() {
+    return this.store.setItem(CLAVE_ACTIVO, '');
   }
 }
 

@@ -15,10 +15,22 @@ export class RegistrarNegocioUseCase {
   ) {}
 
   async ejecutar(dto: RegistroNegocioDTO): Promise<UsuarioNegocio> {
-    const negocio = UsuarioNegocio.crear({ id: this.generarId(), ...dto });
+    const negocio = UsuarioNegocio.crear({ ...dto, id: this.generarId() });
     await this.negocios.guardar(negocio);
+    await this.negocios.activar(negocio.id);
     // Fire-and-forget: el registro no espera a TikTok.
     if (negocio.perfilTikTok) this.analisis?.iniciar(negocio);
     return negocio;
+  }
+}
+
+export class VincularTikTokUseCase {
+  constructor(private readonly negocios: NegocioRepository, private readonly analisis?: IniciadorAnalisis) {}
+
+  async ejecutar(negocio: UsuarioNegocio, usuario: string): Promise<UsuarioNegocio> {
+    const vinculado = negocio.conTikTok(usuario);
+    await this.negocios.guardar(vinculado);
+    this.analisis?.iniciar(vinculado);
+    return vinculado;
   }
 }

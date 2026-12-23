@@ -4,7 +4,9 @@ import { generarUuid } from '../src/core/application/id';
 import { ConsultarAsistenteUseCase } from '../src/core/application/use-cases/ConsultarAsistenteUseCase';
 import { ObtenerPanelUseCase } from '../src/core/application/use-cases/ObtenerPanelUseCase';
 import { GuardarInventarioUseCase, RegistrarGastoUseCase, RegistrarVentaUseCase } from '../src/core/application/use-cases/RegistrarMovimientos';
-import { RegistrarNegocioUseCase } from '../src/core/application/use-cases/RegistrarNegocioUseCase';
+import { RegistrarNegocioUseCase, VincularTikTokUseCase } from '../src/core/application/use-cases/RegistrarNegocioUseCase';
+import { generarAlertas } from '../src/core/domain/Alerta';
+import { diasHastaVisita } from '../src/core/domain/Proveedor';
 import { AnalizarPerfilTikTokUseCase } from '../src/core/application/use-cases/PerfilUseCases';
 import { AnalisisEnSegundoPlano } from '../src/core/application/AnalisisEnSegundoPlano';
 import { ObtenerUltimaExtraccionUseCase } from '../src/core/application/use-cases/PerfilUseCases';
@@ -69,6 +71,7 @@ test('el análisis respeta lo que ya guardó el servidor', async () => {
   assert.equal(await negocios.obtener(), null); // no se duplica la escritura
 
   await negocios.guardar(negocio);
+  await negocios.activar(negocio.id);
   const local = await caso(json(['Gracias', 'Nuevo', 'Ven hoy!']));
   assert.equal(local.bigFive?.puntajes?.amabilidad, 33);
   assert.equal((await negocios.obtener())?.bigFive.origen, 'estimado');
@@ -203,17 +206,19 @@ test('proveedores: valida, edita sin duplicar y Flor los conoce', async () => {
   assert.match(await flor.ejecutar(UsuarioNegocio.crear(base), '¿A quién debo pagar?'), /Molino Sur/);
 });
 
-test('cerrar sesión olvida el negocio y un análisis pendiente no lo resucita', async () => {
+test('desactivar el negocio: un análisis pendiente lo actualiza sin volver a activarlo', async () => {
   const store = memoriaStore();
   const negocios = new LocalNegocioRepository(store);
   const negocio = UsuarioNegocio.crear({ ...base, perfilTikTok: 'luna' });
   await negocios.guardar(negocio);
-  await negocios.cerrarSesion();
+  await negocios.activar(negocio.id);
+  await negocios.desactivar();
   await new AnalizarPerfilTikTokUseCase(
     { disponible: true, analizar: async () => mapearRespuesta('luna', json(['Gracias', 'Nuevo', 'Ven hoy!'])) },
     negocios, new LocalExtraccionRepository(store), new AnalizadorBigFiveService(),
   ).ejecutar(negocio);
   assert.equal(await negocios.obtener(), null);
+  assert.equal((await negocios.listar())[0].bigFive.origen, 'estimado');
 });
 
 test('el adaptador reintenta mientras el servidor despierta', async () => {
@@ -229,4 +234,81 @@ test('el adaptador reintenta mientras el servidor despierta', async () => {
   assert.equal(intentos, 3);
   const caido = new HttpTikTokScraperAdapter('https://x', 'k', undefined, 1, (async () => { throw new TypeError(); }) as typeof fetch);
   await assert.rejects(caido.analizar('1', 'luna', 10), /dormido/);
+});
+
+test('el ingreso de un nombre repetido suma stock y actualiza la fecha', async () => {
+  const movimientos = new LocalMovimientoRepository(memoriaStore());
+  const ingresar = new GuardarInventarioUseCase(movimientos, generarUuid);
+  const primero = await ingresar.ejecutar('1', { nombre: 'Pan de Agua', categoria: 'producto', cantidad: 5, unidad: '', minimo: 2, precio: '0,35' });
+  await new Promise((r) => setTimeout(r, 5));
+  await ingresar.ejecutar('1', { nombre: '  pan  DE agua ', categoria: 'producto', cantidad: 7, unidad: '' });
+  const lista = await movimientos.listarInventario('1');
+  assert.equal(lista.length, 1);
+  assert.deepEqual([lista[0].cantidad, lista[0].minimo, lista[0].unidad, lista[0].precio?.centavos], [12, 2, 'u', 35]);
+  assert.ok(lista[0].fechaActualizacion! > primero.fechaActualizacion!);
+  await assert.rejects(ingresar.ejecutar('1', { nombre: 'Pan de agua', categoria: 'producto', cantidad: -3, unidad: '' }), /ingresa/);
+  await assert.rejects(ingresar.ejecutar('1', { nombre: 'Pan de agua', categoria: 'producto', cantidad: 1, unidad: 'kg' }), /se registra en u/);
+});
+
+test('el total de la venta multiplica en centavos', async () => {
+  const movimientos = new LocalMovimientoRepository(memoriaStore());
+  const pan = await new GuardarInventarioUseCase(movimientos, generarUuid)
+    .ejecutar('1', { nombre: 'Torta', categoria: 'producto', cantidad: 50, unidad: 'u', precio: '2,50' });
+  assert.equal(pan.precio!.multiplicar(4).formatear(), '$10,00');
+});
+
+test('alertas de ganancia negativa y de pago próximo a proveedor', async () => {
+  const miercoles = new Date(2026, 11, 23, 10);
+  assert.equal(diasHastaVisita('Viernes', miercoles), 2);
+  assert.equal(diasHastaVisita('miércoles', miercoles), 0);
+  assert.equal(diasHastaVisita('25/12', miercoles), 2);
+  assert.equal(diasHastaVisita('20/12/2026', miercoles), -3);
+  assert.equal(diasHastaVisita('31/02/2027', miercoles), null);
+
+  const movimientos = new LocalMovimientoRepository(memoriaStore());
+  await new RegistrarGastoUseCase(movimientos, generarUuid).ejecutar('1', { concepto: 'Harina', total: '9' });
+  const guardar = new GuardarProveedorUseCase(movimientos, generarUuid);
+  const datos = { insumo: 'harina', telefono: '', notas: '' };
+  await guardar.ejecutar('1', { ...datos, nombre: 'Molino', diaVisita: 'Viernes', montoPagar: '25,50' });
+  await guardar.ejecutar('1', { ...datos, nombre: 'Lejano', diaVisita: 'Lunes', montoPagar: '5' });
+  await guardar.ejecutar('1', { ...datos, nombre: 'Sin deuda', diaVisita: 'Viernes' });
+  await assert.rejects(guardar.ejecutar('1', { ...datos, nombre: 'X', diaVisita: 'pronto' }), /Día de visita/);
+  const guardado = (await movimientos.listar('1')).find((p) => p.nombre === 'Molino')!;
+  assert.deepEqual([guardado.diaVisita, guardado.montoPagar.centavos], ['Viernes', 2550]);
+
+  const panel = await new ObtenerPanelUseCase(movimientos, new AuditorBenfordService(), movimientos)
+    .ejecutar('1', 'anio', new Date(Date.now()));
+  assert.equal(panel.alertas[0].mensaje, 'Tus gastos de hoy superan a tus ventas');
+  const pagos = generarAlertas({ inventario: [], auditorias: [], gananciaHoy: Dinero.cero(), proveedores: await movimientos.listar('1'), ahora: miercoles });
+  assert.deepEqual(pagos.map((a) => a.mensaje), ['Pago a Molino: $25,50 en 2 días']);
+});
+
+test('se puede cambiar entre negocios guardados y vincular TikTok después', async () => {
+  const negocios = new LocalNegocioRepository(memoriaStore());
+  let analisis = 0;
+  const registrar = new RegistrarNegocioUseCase(negocios, generarUuid);
+  const luna = await registrar.ejecutar(base);
+  const sol = await registrar.ejecutar({ ...base, nombre: 'Café Sol', tipoNegocio: 'cafeteria' });
+  assert.equal((await negocios.obtener())?.id, sol.id);
+  await negocios.desactivar();
+  assert.equal(await negocios.obtener(), null);
+  await negocios.activar(luna.id);
+  assert.equal((await negocios.obtener())?.nombre, 'Panadería Luna');
+
+  const vincular = new VincularTikTokUseCase(negocios, { iniciar: () => analisis++ });
+  await assert.rejects(vincular.ejecutar(luna, '  '), /usuario/);
+  await vincular.ejecutar(luna, '@luna');
+  assert.equal((await negocios.obtener())?.perfilTikTok, 'luna');
+  assert.equal(analisis, 1);
+  assert.equal((await negocios.listar()).length, 2);
+});
+
+test('un negocio guardado por la versión anterior sigue apareciendo', async () => {
+  const store = memoriaStore();
+  await store.setItem('florece:negocio', JSON.stringify({
+    id: 'viejo', business_name: 'Luna', business_type: 'panaderia', accepted_terms: true, tiktok_username: null, big_five: null,
+  }));
+  const negocios = new LocalNegocioRepository(store);
+  assert.equal((await negocios.obtener())?.id, 'viejo');
+  assert.equal((await negocios.listar()).length, 1);
 });

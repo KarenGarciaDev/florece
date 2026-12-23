@@ -1,3 +1,4 @@
+import { Dinero } from '../../domain/Dinero';
 import { Proveedor } from '../../domain/Proveedor';
 import { ProveedorRepository } from '../../ports/ProveedorRepository';
 import { ProveedorDTO } from '../dtos';
@@ -7,7 +8,11 @@ export class GuardarProveedorUseCase {
   constructor(private readonly proveedores: ProveedorRepository, private readonly generarId: GenerarId) {}
 
   async ejecutar(negocioId: string, dto: ProveedorDTO): Promise<Proveedor> {
-    const proveedor = Proveedor.crear({ ...dto, id: dto.id ?? this.generarId() });
+    const proveedor = Proveedor.crear({
+      ...dto,
+      id: dto.id ?? this.generarId(),
+      montoPagar: dto.montoPagar?.trim() ? Dinero.desdeTexto(dto.montoPagar) : Dinero.cero(),
+    });
     await this.proveedores.guardar(negocioId, proveedor);
     return proveedor;
   }

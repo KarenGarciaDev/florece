@@ -9,6 +9,7 @@ import { Venta } from '../../../core/domain/Venta';
 import { ExtraccionRepository } from '../../../core/ports/ExtraccionRepository';
 import { MovimientoRepository } from '../../../core/ports/MovimientoRepository';
 import { NegocioRepository } from '../../../core/ports/NegocioRepository';
+import { CLAVE_ACTIVO, KeyValueStore } from '../local/KeyValueStore';
 import { ConSesion } from './client';
 import { AuditoriaMapper, ExtraccionMapper, GastoMapper, InventarioMapper, NegocioMapper, ProveedorMapper, VentaMapper } from './mappers';
 
@@ -17,21 +18,34 @@ function verificar(error: { message: string } | null) {
 }
 
 export class SupabaseNegocioRepository implements NegocioRepository {
-  constructor(private readonly db: ConSesion, private readonly salir: () => Promise<void> = async () => {}) {}
-
-  cerrarSesion() {
-    return this.salir();
-  }
+  // Cuál está activo es una preferencia del dispositivo; la sesión anónima no se cierra,
+  // porque sin usuario y contraseña no habría forma de recuperar los datos.
+  constructor(private readonly db: ConSesion, private readonly store: KeyValueStore) {}
 
   async obtener(): Promise<UsuarioNegocio | null> {
-    const { data, error } = await (await this.db()).from('negocios').select('*').order('created_at', { ascending: false }).limit(1).maybeSingle();
+    const activo = await this.store.getItem(CLAVE_ACTIVO);
+    if (activo === '') return null;
+    const negocios = await this.listar();
+    return negocios.find((n) => n.id === activo) ?? negocios[0] ?? null;
+  }
+
+  async listar(): Promise<UsuarioNegocio[]> {
+    const { data, error } = await (await this.db()).from('negocios').select('*').order('created_at', { ascending: false });
     verificar(error);
-    return data ? NegocioMapper.toDomain(data) : null;
+    return (data ?? []).map(NegocioMapper.toDomain);
   }
 
   async guardar(negocio: UsuarioNegocio): Promise<void> {
     const { error } = await (await this.db()).from('negocios').upsert(NegocioMapper.toPersistence(negocio));
     verificar(error);
+  }
+
+  activar(negocioId: string) {
+    return this.store.setItem(CLAVE_ACTIVO, negocioId);
+  }
+
+  desactivar() {
+    return this.store.setItem(CLAVE_ACTIVO, '');
   }
 }
 
