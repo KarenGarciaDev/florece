@@ -2,6 +2,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useEsAncho } from '../design-system/responsive';
 import { useNegocio } from '../hooks/useNegocio';
+import { useNovedadesContenido } from '../hooks/useNovedadesContenido';
 import { GastosScreen, GestionRutas, InventarioScreen, MenuNegocioScreen, VentasScreen } from '../screens/GestionScreens';
 import { HablarScreen } from '../screens/HablarScreen';
 import { InicioScreen } from '../screens/InicioScreen';
@@ -31,6 +32,7 @@ function GestionStack() {
 export function AppNavigator() {
   const { negocio } = useNegocio();
   const ancho = useEsAncho();
+  useNovedadesContenido(negocio);
 
   if (!negocio) {
     return (

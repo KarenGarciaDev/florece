@@ -1,3 +1,4 @@
+import { masIdeas } from '../../core/domain/InteligenciaContenido';
 import { AsistenteIAPort, ContextoAsistente } from '../../core/ports/AsistenteIAPort';
 import { Rasgo, RASGOS } from '../../core/domain/PerfilBigFive';
 
@@ -13,6 +14,11 @@ const CONSEJOS: Record<Exclude<Rasgo, 'neuroticismo'>, string> = {
 export class AsistenteFlorLocalAdapter implements AsistenteIAPort {
   async responder(pregunta: string, c: ContextoAsistente): Promise<string> {
     const p = pregunta.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (/video|tiktok|contenido/.test(p)) {
+      const { ideas, llamada } = masIdeas(c.tipoNegocio, c.tipoNegocio === 'otro' && c.rubro !== 'Otro' ? c.rubro : null);
+      const lista = ideas.map((i, n) => `${n + 1}. ${i.titulo}: «${i.gancho}»`).join('\n');
+      return `Aquí tienes más ideas para tus videos:\n${lista}\nCierra cada uno con: «${llamada}»`;
+    }
     if (/compr|repon|inventario|falta/.test(p)) {
       return c.porReponer.length
         ? `Conviene reponer: ${c.porReponer.join(', ')}.`

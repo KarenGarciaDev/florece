@@ -16,9 +16,9 @@ import { AnalizadorBigFiveService } from '../src/core/domain/AnalizadorBigFiveSe
 import { AuditorBenfordService } from '../src/core/domain/AuditorBenfordService';
 import { Dinero } from '../src/core/domain/Dinero';
 import { PerfilBigFive } from '../src/core/domain/PerfilBigFive';
-import { analizarContenido } from '../src/core/domain/InteligenciaContenido';
+import { analizarContenido, masIdeas } from '../src/core/domain/InteligenciaContenido';
 import { limpiarNumero } from '../src/core/domain/entradaNumerica';
-import { esRubroDeServicios, etiquetaNegocio, UsuarioNegocio } from '../src/core/domain/UsuarioNegocio';
+import { ejemplosDeCatalogo, esRubroDeServicios, etiquetaNegocio, TIPOS_NEGOCIO, UsuarioNegocio } from '../src/core/domain/UsuarioNegocio';
 import { AsistenteFlorLocalAdapter } from '../src/infrastructure/ai/AsistenteFlorLocalAdapter';
 import { memoriaStore } from '../src/infrastructure/database/local/KeyValueStore';
 import { LocalExtraccionRepository, LocalMovimientoRepository, LocalNegocioRepository } from '../src/infrastructure/database/local/LocalRepositories';
@@ -378,7 +378,7 @@ test('inteligencia de contenido: destacado, pedidos por comentarios e ideas sin 
   assert.equal(r.destacado?.vistas, 100);
   assert.match(r.destacado!.razones[0], /2,5 veces/);
   assert.deepEqual([r.pedidos.origen, r.pedidos.items.map((i) => i.titulo)], ['comentarios', ['Quieren saber el precio', 'Preguntan dónde encontrarte']]);
-  assert.equal(r.ideas.length, 2);
+  assert.equal(r.ideas.length, 3);
   assert.match(r.ideas[0].gancho, /Cuánto cuesta/);
   assert.match(r.ideas[0].comoGrabarlo, /energía/);
   assert.doesNotMatch(JSON.stringify(r), rasgos);
@@ -390,5 +390,37 @@ test('inteligencia de contenido: sin comentarios usa temas repetidos y no invent
   assert.deepEqual([conTemas.pedidos.origen, conTemas.pedidos.items.map((i) => i.titulo)], ['temas', ['croissant']]);
   assert.match(conTemas.ideas[0].titulo, /croissant/);
   const vacio = analizarContenido(mapearRespuesta('luna', json([])).datos, negocio);
-  assert.deepEqual([vacio.destacado, vacio.pedidos.origen, vacio.ideas.length], [null, 'ninguno', 2]);
+  assert.deepEqual([vacio.destacado, vacio.pedidos.origen, vacio.ideas.length], [null, 'ninguno', 3]);
+});
+
+test('cada rubro tiene sus ideas, sus ejemplos y más ideas en Flor', async () => {
+  const datos = mapearRespuesta('luna', json([])).datos;
+  const titulos = TIPOS_NEGOCIO.map((tipoNegocio) => {
+    const ideas = analizarContenido(datos, { tipoNegocio, tipoPersonalizado: null }).ideas.map((i) => i.titulo);
+    const extra = masIdeas(tipoNegocio, null).ideas.map((i) => i.titulo);
+    assert.equal(new Set([...ideas, ...extra]).size, 6);
+    return ideas.join();
+  });
+  assert.equal(new Set(titulos).size, TIPOS_NEGOCIO.length);
+  assert.match(analizarContenido(datos, { tipoNegocio: 'otro', tipoPersonalizado: 'Lavandería' }).ideas[0].titulo, /Lavandería/);
+  assert.equal(ejemplosDeCatalogo('belleza', null).servicio, 'Ej. Corte de cabello');
+  assert.equal(ejemplosDeCatalogo('cafeteria', null).producto, 'Ej. Croissant');
+  assert.equal(ejemplosDeCatalogo('ropa', null).producto, 'Ej. Camiseta básica');
+
+  const movimientos = new LocalMovimientoRepository(memoriaStore());
+  const flor = new ConsultarAsistenteUseCase(
+    new AsistenteFlorLocalAdapter(), new ObtenerPanelUseCase(movimientos, new AuditorBenfordService()),
+    new SincronizarAuditoriasUseCase(movimientos, new AuditorBenfordService()),
+  );
+  assert.match(await flor.ejecutar(UsuarioNegocio.crear(base), 'Dame más ideas para mis videos'), /Con qué acompañarlo/);
+});
+
+test('la campana guarda el aviso de ideas solo si hay videos', async () => {
+  const movimientos = new LocalMovimientoRepository(memoriaStore());
+  const extracciones = new LocalExtraccionRepository(memoriaStore());
+  const panel = new ObtenerPanelUseCase(movimientos, new AuditorBenfordService(), undefined, extracciones);
+  assert.equal((await panel.ejecutar('1', 'hoy')).alertas.length, 0);
+  await extracciones.guardar('1', { datos: mapearRespuesta('luna', json(['Hola'])).datos, modo: 'en_vivo', analizadoEl: new Date() });
+  const [aviso] = (await panel.ejecutar('1', 'hoy')).alertas;
+  assert.deepEqual([aviso.tipo, aviso.mensaje], ['contenido', 'Flor tiene 3 ideas nuevas para tu próximo video']);
 });

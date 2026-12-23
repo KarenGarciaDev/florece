@@ -1,7 +1,8 @@
-import { generarAlertas } from '../../domain/Alerta';
+import { avisoDeContenido, generarAlertas } from '../../domain/Alerta';
 import { AuditorBenfordService } from '../../domain/AuditorBenfordService';
 import { Dinero } from '../../domain/Dinero';
 import { Venta } from '../../domain/Venta';
+import { ExtraccionRepository } from '../../ports/ExtraccionRepository';
 import { MovimientoRepository } from '../../ports/MovimientoRepository';
 import { ProveedorRepository } from '../../ports/ProveedorRepository';
 import { PanelNegocio, Periodo } from '../dtos';
@@ -29,15 +30,17 @@ export class ObtenerPanelUseCase {
     private readonly movimientos: MovimientoRepository,
     private readonly auditor: AuditorBenfordService,
     private readonly proveedores?: ProveedorRepository,
+    private readonly extracciones?: ExtraccionRepository,
   ) {}
 
   async ejecutar(negocioId: string, periodo: Periodo, ahora = new Date()): Promise<PanelNegocio> {
-    const [todasVentas, todosGastos, inventario, proveedores] = await Promise.all([
+    const [todasVentas, todosGastos, inventario, proveedores, extraccion] = await Promise.all([
       this.movimientos.listarVentas(negocioId),
       this.movimientos.listarGastos(negocioId),
       this.movimientos.listarInventario(negocioId),
       // Los avisos de pago no deben impedir ver el panel.
       this.proveedores?.listar(negocioId).catch(() => []) ?? [],
+      this.extracciones?.ultima(negocioId).catch(() => null) ?? null,
     ]);
     const desde = inicioDelPeriodo(periodo, ahora);
     const ventas = todasVentas.filter((v) => v.fecha >= desde).sort((a, b) => +b.fecha - +a.fecha);
@@ -50,12 +53,13 @@ export class ObtenerPanelUseCase {
     const sumarDesdeHoy = (filas: readonly { fecha: Date; total: Dinero }[]) =>
       filas.filter((f) => f.fecha >= hoy).reduce((s, f) => s.sumar(f.total), Dinero.cero());
     const gananciaHoy = sumarDesdeHoy(todasVentas).restar(sumarDesdeHoy(todosGastos));
+    const novedad = avisoDeContenido(negocioId, extraccion);
     return {
       ventas, gastos, inventario, totalVentas, totalGastos,
       ganancia: totalVentas.restar(totalGastos),
       topProducto: topProducto(ventas),
       auditorias,
-      alertas: generarAlertas({ inventario, auditorias, gananciaHoy, proveedores, ahora }),
+      alertas: [...generarAlertas({ inventario, auditorias, gananciaHoy, proveedores, ahora }), ...(novedad ? [novedad] : [])],
     };
   }
 

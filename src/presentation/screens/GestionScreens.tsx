@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { casosDeUso } from '../../bootstrap/container';
 import { CategoriaInventario } from '../../core/domain/Inventario';
-import { esRubroDeServicios } from '../../core/domain/UsuarioNegocio';
+import { ejemplosDeCatalogo, esRubroDeServicios } from '../../core/domain/UsuarioNegocio';
 import { Boton, Campo, Tarjeta, Texto } from '../design-system/atoms';
 import { Fila, Hoja, Segmentos } from '../design-system/molecules';
 import { FormularioVenta } from '../design-system/organisms/FormularioVenta';
@@ -137,6 +137,7 @@ export function InventarioScreen() {
   const [abierto, setAbierto] = useState(false);
   const [form, setForm] = useState(FORMULARIO_VACIO);
   const campo = (clave: Exclude<keyof typeof form, 'esServicio'>) => (valor: string) => setForm((f) => ({ ...f, [clave]: valor }));
+  const ejemplos = ejemplosDeCatalogo(negocio.tipoNegocio, negocio.tipoPersonalizado);
   const esServicio = categoria === 'producto' && form.esServicio;
   const nuevoFormulario = () => ({ ...FORMULARIO_VACIO, esServicio: esRubroDeServicios(negocio.tipoNegocio, negocio.tipoPersonalizado) });
   const items = panel?.inventario.filter((i) => i.categoria === categoria) ?? [];
@@ -179,7 +180,7 @@ export function InventarioScreen() {
             onCambio={(v) => setForm((f) => ({ ...f, esServicio: v === 'servicio' }))}
           />
         )}
-        <Campo etiqueta="Nombre" placeholder={esServicio ? 'Ej. Corte de cabello' : 'Ej. Croissant'} value={form.nombre} onChangeText={campo('nombre')} />
+        <Campo etiqueta="Nombre" placeholder={esServicio ? ejemplos.servicio : categoria === 'producto' ? ejemplos.producto : ejemplos.materiaPrima} value={form.nombre} onChangeText={campo('nombre')} />
         {categoria === 'producto' && (
           <Campo etiqueta={esServicio ? 'Precio del servicio' : 'Precio unitario'} placeholder="Ej. 2,00" value={form.precio} onChangeText={campo('precio')} numerico="dinero" />
         )}

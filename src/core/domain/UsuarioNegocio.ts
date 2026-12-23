@@ -25,6 +25,25 @@ export function esRubroDeServicios(tipo: TipoNegocio, tipoPersonalizado: string 
   return tipo === 'belleza' || /servicio|peluquer|barber|sal[oó]n|spa\b|est[eé]tic|u[ñn]as|belleza/i.test(tipoPersonalizado ?? '');
 }
 
+interface EjemplosCatalogo { materiaPrima: string; producto: string; servicio: string }
+
+/** Ejemplos para los formularios de inventario, según el rubro. */
+export function ejemplosDeCatalogo(tipo: TipoNegocio, tipoPersonalizado: string | null): EjemplosCatalogo {
+  const belleza = { materiaPrima: 'Ej. Tinte', producto: 'Ej. Shampoo nutritivo', servicio: 'Ej. Corte de cabello' };
+  const horno = { materiaPrima: 'Ej. Harina', producto: 'Ej. Croissant', servicio: 'Ej. Desayuno a domicilio' };
+  const tienda = { materiaPrima: 'Ej. Tela o empaques', producto: 'Ej. Camiseta básica', servicio: 'Ej. Ajuste de prenda o envío' };
+  switch (tipo) {
+    case 'belleza': return belleza;
+    case 'panaderia': return horno;
+    case 'cafeteria': return { ...horno, materiaPrima: 'Ej. Café en grano' };
+    case 'comida': return { materiaPrima: 'Ej. Arroz', producto: 'Ej. Almuerzo del día', servicio: 'Ej. Catering para eventos' };
+    case 'ropa': case 'comercio': return tienda;
+    default: return esRubroDeServicios(tipo, tipoPersonalizado)
+      ? belleza
+      : { materiaPrima: 'Ej. Insumo principal', producto: 'Ej. Tu producto más vendido', servicio: 'Ej. Instalación o envío' };
+  }
+}
+
 export interface DatosUsuarioNegocio {
   id: string;
   nombre: string;

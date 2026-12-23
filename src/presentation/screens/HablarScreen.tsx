@@ -1,5 +1,6 @@
 import { MaterialIcons } from '@expo/vector-icons';
-import { ComponentRef, useRef, useState } from 'react';
+import { NavigationProp, RouteProp, useNavigation, useRoute } from '@react-navigation/native';
+import { ComponentRef, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Boton, Tarjeta, Texto } from '../design-system/atoms';
 import { Fila } from '../design-system/molecules';
@@ -8,6 +9,7 @@ import { escalar, useAccesibilidad } from '../design-system/theme/AccessibilityP
 import { useTema } from '../design-system/theme/BusinessThemeProvider';
 import { colors, radius, spacing, typography } from '../design-system/tokens';
 import { useAsistente } from '../hooks/useAsistente';
+import { PestanasRutas } from '../navigation/rutas';
 
 const PREGUNTAS = ['¿Qué necesito comprar?', '¿A quién debo pagar?', '¿Cómo puedo mejorar mi negocio?'];
 
@@ -17,6 +19,15 @@ export function HablarScreen() {
   const { negocio, conversacion, ocupado, preguntar } = useAsistente();
   const [texto, setTexto] = useState('');
   const entrada = useRef<ComponentRef<typeof TextInput>>(null);
+  const navigation = useNavigation<NavigationProp<PestanasRutas>>();
+  const { params } = useRoute<RouteProp<PestanasRutas, 'Hablar'>>();
+
+  // Pregunta enviada desde otra pantalla: se hace una sola vez.
+  useEffect(() => {
+    if (!params?.pregunta) return;
+    void preguntar(params.pregunta);
+    navigation.setParams({ pregunta: undefined } as never);
+  }, [params?.pregunta]);
 
   const enviar = () => {
     void preguntar(texto);

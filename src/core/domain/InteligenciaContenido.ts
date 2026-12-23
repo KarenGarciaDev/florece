@@ -115,29 +115,113 @@ function estilo(perfil?: PerfilBigFive): string {
   return puntajes[dominante] > 0 ? `${ESTILOS[dominante]} ${ESTILO_BASE}` : ESTILO_BASE;
 }
 
-interface Rubro { llamada: string; ideas: readonly [string, string][] }
+interface Rubro { llamada: string; ideas: readonly [titulo: string, gancho: string][] }
+
+/** Las 3 primeras ideas van en los consejos; las demás las entrega Flor cuando le piden más. */
+const GUIAS = {
+  belleza: {
+    llamada: 'Escríbeme hoy y agenda tu cita.',
+    ideas: [
+      ['Antes y después', 'Mira cómo llegó y cómo se fue.'],
+      ['El error más común', 'Si haces esto en casa, deja de hacerlo.'],
+      ['Cuidado en casa', 'Para que el resultado te dure más, haz esto.'],
+      ['Elige tu estilo', '¿Cuál te quedaría mejor, el primero o el segundo?'],
+      ['Un turno en 20 segundos', 'Así se vive una cita con nosotros.'],
+      ['Mito o verdad', 'Te dijeron que esto daña el cabello o la piel. Veamos.'],
+    ],
+  },
+  panaderia: {
+    llamada: 'Aparta tu pan de hoy por mensaje.',
+    ideas: [
+      ['Recién salido del horno', 'Escucha cómo cruje.'],
+      ['De la masa a la vitrina', 'Esto pasa mientras tú todavía duermes.'],
+      ['El favorito de la casa', 'Si vienes por primera vez, pide este.'],
+      ['Con qué acompañarlo', 'Este pan con esto cambia tu desayuno.'],
+      ['Encargos para celebrar', '¿Tienes una fiesta? Mira lo que podemos preparar.'],
+      ['Cómo conservarlo', 'Para que siga suave mañana, haz esto.'],
+    ],
+  },
+  cafeteria: {
+    llamada: 'Ven hoy o pide tu café por mensaje.',
+    ideas: [
+      ['Tu café en primer plano', 'Mira cómo se forma la espuma.'],
+      ['El combo de la mañana', 'Si sales con prisa, pide esto.'],
+      ['Un rincón para quedarte', '¿Buscas dónde trabajar o conversar? Mira este lugar.'],
+      ['La bebida de temporada', 'Solo la tenemos por estos días.'],
+      ['Elige por mí', '¿Frío o caliente? Comenta y te sorprendemos.'],
+      ['Quién te prepara el café', 'Te presento a quien hace tu pedido.'],
+    ],
+  },
+  comida: {
+    llamada: 'Haz tu pedido hoy por mensaje.',
+    ideas: [
+      ['Así lo preparamos', 'Esto pasa antes de que llegue a tu mesa.'],
+      ['El plato estrella', 'Si vienes por primera vez, pide este.'],
+      ['El menú de hoy', '¿No sabes qué almorzar? Mira esto.'],
+      ['El primer bocado', 'Mira la cara de quien lo prueba.'],
+      ['Ingredientes frescos', 'Así escogemos lo que vas a comer.'],
+      ['Para compartir', 'Esto alcanza para toda la mesa.'],
+    ],
+  },
+  ropa: {
+    llamada: 'Escríbenos tu talla y te la separamos.',
+    ideas: [
+      ['Una prenda, tres looks', 'Una sola prenda y tres formas de usarla.'],
+      ['Recién llegado', 'Acaba de llegar y no va a durar.'],
+      ['Pruébatelo conmigo', 'Así queda puesto de verdad.'],
+      ['Qué ponerte para', '¿Tienes un evento? Te armo el conjunto.'],
+      ['La tela de cerca', 'Fíjate en este detalle antes de comprar.'],
+      ['Elige entre dos', '¿Con cuál te quedas, el uno o el dos?'],
+    ],
+  },
+  comercio: {
+    llamada: 'Escríbenos y te ayudamos a elegir.',
+    ideas: [
+      ['Lo más pedido', 'Esto es lo que más se llevan nuestros clientes.'],
+      ['Recién llegado', 'Mira lo que acaba de entrar.'],
+      ['Regalos que sí gustan', '¿No sabes qué regalar? Mira estas opciones.'],
+      ['Cómo se usa', 'Muchos lo compran y no saben que también sirve para esto.'],
+      ['Compara antes de elegir', 'Estas dos opciones parecen iguales, pero no.'],
+      ['Detrás del mostrador', 'Así empieza un día en nuestro negocio.'],
+    ],
+  },
+  servicio: {
+    llamada: 'Escríbenos y agenda tu turno.',
+    ideas: [
+      ['Antes y después', 'Mira cómo llegó y cómo quedó.'],
+      ['Señales de que necesitas ayuda', 'Si te está pasando esto, no lo dejes para después.'],
+      ['Así trabajamos', 'Esto hacemos desde que nos contactas.'],
+      ['El error más común', 'Antes de intentarlo en casa, mira esto.'],
+      ['Cuánto tarda', 'En este tiempo lo tienes listo.'],
+      ['Un cliente contento', 'Mira lo que pasó al entregar el trabajo.'],
+    ],
+  },
+  otro: {
+    llamada: 'Escríbenos y te contamos más.',
+    ideas: [
+      ['Qué hacemos', 'Si todavía no nos conoces, esto es lo que hacemos.'],
+      ['Detrás de cámaras', 'Así empieza un día en nuestro negocio.'],
+      ['Lo más pedido', 'Esto es lo que más nos piden.'],
+      ['Por qué empezamos', 'Todo comenzó con esta idea.'],
+      ['Una duda frecuente', 'Muchos nos preguntan esto antes de decidirse.'],
+      ['Un cliente contento', 'Mira su reacción al recibirlo.'],
+    ],
+  },
+} satisfies Record<string, Rubro>;
 
 function guiaDelRubro(tipo: TipoNegocio, personalizado: string | null): Rubro {
-  const servicio: Rubro = {
-    llamada: 'Escríbeme hoy y agenda tu cita.',
-    ideas: [['Antes y después', 'Mira cómo llegó y cómo se fue.'], ['El error más común', 'Si haces esto en casa, deja de hacerlo.']],
-  };
-  const comida: Rubro = {
-    llamada: 'Haz tu pedido hoy por mensaje.',
-    ideas: [['Así lo preparamos', 'Esto pasa antes de que llegue a tu mesa.'], ['El favorito de la casa', 'Si vienes por primera vez, pide este.']],
-  };
-  switch (tipo) {
-    case 'belleza': return servicio;
-    case 'comida': case 'panaderia': case 'cafeteria': return comida;
-    case 'ropa': return {
-      llamada: 'Escríbenos tu talla y te la separamos.',
-      ideas: [['Una prenda, tres looks', 'Una sola prenda y tres formas de usarla.'], ['Recién llegado', 'Acaba de llegar y no va a durar.']],
-    };
-    default: return esRubroDeServicios(tipo, personalizado) ? servicio : {
-      llamada: 'Escríbenos y te ayudamos a elegir.',
-      ideas: [['Lo más pedido', 'Esto es lo que más se llevan nuestros clientes.'], ['Detrás del mostrador', 'Así empieza un día en nuestro negocio.']],
-    };
-  }
+  if (tipo !== 'otro') return GUIAS[tipo];
+  const guia = esRubroDeServicios(tipo, personalizado) ? GUIAS.servicio : GUIAS.otro;
+  if (!personalizado) return guia;
+  // El rubro que escribió el usuario aparece en la primera idea.
+  const [[, gancho], ...resto] = guia.ideas;
+  return { ...guia, ideas: [[`${personalizado} por dentro`, gancho], ...resto] };
+}
+
+/** Ideas que no aparecen en los consejos, para cuando se le piden más a Flor. */
+export function masIdeas(tipo: TipoNegocio, personalizado: string | null) {
+  const { ideas, llamada } = guiaDelRubro(tipo, personalizado);
+  return { ideas: ideas.slice(3).map(([titulo, gancho]) => ({ titulo, gancho })), llamada };
 }
 
 export function analizarContenido(datos: DatosSociales, negocio: {
@@ -156,7 +240,7 @@ export function analizarContenido(datos: DatosSociales, negocio: {
 
   const comoGrabarlo = estilo(negocio.bigFive);
   const idea = ([titulo, gancho]: readonly [string, string]): IdeaVideo => ({ titulo, gancho, comoGrabarlo, llamada: guia.llamada });
-  // La primera idea responde a la audiencia; la segunda es propia del rubro.
+  // La primera idea responde a la audiencia (si hay señales); el resto son del rubro.
   const deLaAudiencia: [string, string] | null = demandas.length
     ? [DEMANDAS[demandas[0].clave].titulo, DEMANDAS[demandas[0].clave].gancho]
     : repetidos.length ? [`Vuelve sobre «${repetidos[0].palabra}»`, `Lo que todavía no te contamos sobre ${repetidos[0].palabra}.`] : null;
@@ -164,6 +248,6 @@ export function analizarContenido(datos: DatosSociales, negocio: {
   return {
     destacado: destacar(videos),
     pedidos: { origen: demandas.length ? 'comentarios' : items.length ? 'temas' : 'ninguno', items },
-    ideas: (deLaAudiencia ? [deLaAudiencia, guia.ideas[0]] : guia.ideas).map(idea),
+    ideas: (deLaAudiencia ? [deLaAudiencia, ...guia.ideas] : guia.ideas).slice(0, 3).map(idea),
   };
 }

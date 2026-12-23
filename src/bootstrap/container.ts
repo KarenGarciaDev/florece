@@ -34,11 +34,17 @@ const scraper = new HttpTikTokScraperAdapter(
   db ? async () => (await (await db()).auth.getSession()).data.session?.access_token ?? null : undefined,
 );
 const auditor = new AuditorBenfordService();
-const obtenerPanel = new ObtenerPanelUseCase(movimientos, auditor, movimientos);
+const obtenerPanel = new ObtenerPanelUseCase(movimientos, auditor, movimientos, extracciones);
 const sincronizarAuditorias = new SincronizarAuditoriasUseCase(movimientos, auditor);
 const analisis = new AnalisisEnSegundoPlano(
   new AnalizarPerfilTikTokUseCase(scraper, negocios, extracciones, new AnalizadorBigFiveService()),
 );
+
+/** Recuerda qué novedades ya se anunciaron en este dispositivo. */
+export const avisosVistos = {
+  visto: async (id: string) => (await AsyncStorage.getItem(`florece:aviso:${id}`)) !== null,
+  marcar: (id: string) => AsyncStorage.setItem(`florece:aviso:${id}`, '1'),
+};
 
 export const casosDeUso = {
   negocios,

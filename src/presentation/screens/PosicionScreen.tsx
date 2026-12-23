@@ -1,46 +1,49 @@
+import { NavigationProp, RouteProp, useNavigation, useRoute } from '@react-navigation/native';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { InteligenciaContenido } from '../../core/domain/InteligenciaContenido';
 import { Boton, Tarjeta, Texto } from '../design-system/atoms';
-import { Avatar, Barra, BarraProgreso, Fila } from '../design-system/molecules';
+import { Avatar, Barra, BarraProgreso, Fila, Hoja } from '../design-system/molecules';
 import { Pantalla } from '../design-system/organisms/Pantalla';
 import { useTema } from '../design-system/theme/BusinessThemeProvider';
 import { useEsAncho } from '../design-system/responsive';
 import { colors, radius, spacing } from '../design-system/tokens';
 import { usePosicionamiento } from '../hooks/usePosicionamiento';
+import { PestanasRutas } from '../navigation/rutas';
 
-function Inteligencia({ datos }: { datos: InteligenciaContenido }) {
+function Consejos({ datos, onPedirMas }: { datos: InteligenciaContenido; onPedirMas: () => void }) {
   const tema = useTema();
   const { destacado, pedidos, ideas } = datos;
   return (
     <>
+      <Texto variante="titulo">Ideas para grabar</Texto>
+      {ideas.map((idea, i) => (
+        <View key={idea.titulo} style={[styles.idea, { backgroundColor: tema.suave }]}>
+          <Texto variante="accion" color={tema.acento}>{i + 1}. {idea.titulo}</Texto>
+          <Texto variante="detalle">Empieza diciendo: «{idea.gancho}»</Texto>
+          <Texto variante="detalle">Cómo grabarlo: {idea.comoGrabarlo}</Texto>
+          <Texto variante="detalle">Cierra con: «{idea.llamada}»</Texto>
+        </View>
+      ))}
+      {pedidos.items.length > 0 && (
+        <>
+          <Texto variante="titulo">Lo que piden tus clientes</Texto>
+          <Texto variante="detalle" color={colors.texto}>
+            {pedidos.origen === 'comentarios' ? 'Según los comentarios visibles de tus videos.'
+              : 'No encontramos preguntas visibles. Estos temas se repiten en tus videos más vistos.'}
+          </Texto>
+          {pedidos.items.map((p) => <Fila key={p.titulo} titulo={p.titulo} detalle={p.detalle} />)}
+        </>
+      )}
       {destacado && (
-        <Tarjeta>
+        <>
           <Texto variante="titulo">Tu video más visto</Texto>
-          {!!destacado.descripcion && <Texto variante="accion" color={tema.acento}>«{destacado.descripcion.slice(0, 120)}»</Texto>}
+          {!!destacado.descripcion && <Texto variante="accion">«{destacado.descripcion.slice(0, 120)}»</Texto>}
           <Texto variante="detalle" color={colors.texto}>{destacado.vistas.toLocaleString('es-EC')} vistas. Qué pudo ayudar:</Texto>
           {destacado.razones.map((r) => <Texto key={r} variante="detalle">• {r}</Texto>)}
-        </Tarjeta>
+        </>
       )}
-      <Tarjeta>
-        <Texto variante="titulo">Lo que piden tus clientes</Texto>
-        <Texto variante="detalle" color={colors.texto}>
-          {pedidos.origen === 'comentarios' ? 'Según los comentarios visibles de tus videos.'
-            : pedidos.origen === 'temas' ? 'No encontramos preguntas visibles. Estos temas se repiten en tus videos más vistos.'
-              : 'Todavía no hay suficiente información. Invita a tu público a preguntar en tu próximo video.'}
-        </Texto>
-        {pedidos.items.map((p) => <Fila key={p.titulo} titulo={p.titulo} detalle={p.detalle} />)}
-      </Tarjeta>
-      <Tarjeta style={{ backgroundColor: tema.suave }}>
-        <Texto variante="titulo">Idea para tu próximo video</Texto>
-        {ideas.map((idea, i) => (
-          <View key={idea.titulo} style={styles.idea}>
-            <Texto variante="accion" color={tema.acento}>{i + 1}. {idea.titulo}</Texto>
-            <Texto variante="detalle">Empieza diciendo: «{idea.gancho}»</Texto>
-            <Texto variante="detalle">Cómo grabarlo: {idea.comoGrabarlo}</Texto>
-            <Texto variante="detalle">Cierra con: «{idea.llamada}»</Texto>
-          </View>
-        ))}
-      </Tarjeta>
+      <Boton titulo="Pedir más ideas a Flor" onPress={onPedirMas} />
     </>
   );
 }
@@ -50,6 +53,20 @@ export function PosicionScreen() {
   const ancho = useEsAncho();
   const { negocio, extraccion, inteligencia, mensaje, disponible, analizando, analizar } = usePosicionamiento();
   const datos = extraccion?.datos;
+  const navigation = useNavigation<NavigationProp<PestanasRutas>>();
+  const { params } = useRoute<RouteProp<PestanasRutas, 'Posicion'>>();
+  const [consejos, setConsejos] = useState(false);
+  const hayConsejos = !!inteligencia && !!datos?.publicaciones.length;
+  // Desde la campana se llega con los consejos abiertos.
+  useEffect(() => {
+    if (!params?.consejos || !hayConsejos) return;
+    setConsejos(true);
+    navigation.setParams({ consejos: undefined } as never);
+  }, [params?.consejos, hayConsejos]);
+  const pedirMas = () => {
+    setConsejos(false);
+    navigation.navigate('Hablar', { pregunta: 'Dame más ideas para mis videos' });
+  };
   // Sin ningún valor conocido queda en 0 y la tarjeta se oculta.
   const sumar = (clave: 'vistas' | 'meGusta' | 'comentarios') =>
     datos?.publicaciones.reduce((s, p) => s + (p[clave] ?? 0), 0) ?? 0;
@@ -94,12 +111,6 @@ export function PosicionScreen() {
           <View accessibilityLiveRegion="polite"><Texto variante="detalle">{mensaje}</Texto></View>
         </Tarjeta>
       )}
-      {datos && (
-        <Texto variante="detalle" color={colors.texto}>
-          {datos.publicaciones.length} videos · actualizado el {datos.capturadoEl.toLocaleDateString('es-EC')}
-        </Texto>
-      )}
-      {inteligencia && !!datos?.publicaciones.length && <Inteligencia datos={inteligencia} />}
       <View style={styles.rejilla}>
         {metricas.map(([titulo, valor, fondo]) => (
           <View key={titulo} style={[styles.metrica, { backgroundColor: fondo }, ancho && { flexBasis: '22%' }]}>
@@ -111,9 +122,13 @@ export function PosicionScreen() {
       {top.length > 0 && (
         <Tarjeta>
           <Texto variante="accion">Videos con más vistas</Texto>
-          {top.map((p) => <Barra key={p.url} etiqueta={(p.descripcion || 'Sin texto').slice(0, 14)} proporcion={p.vistas! / maximo} valor={p.vistas!.toLocaleString('es-EC')} />)}
+          {top.map((p, i) => <Barra key={p.url} etiqueta={(p.descripcion.trim() || `Video #${i + 1}`).slice(0, 14)} proporcion={p.vistas! / maximo} valor={p.vistas!.toLocaleString('es-EC')} />)}
         </Tarjeta>
       )}
+      {hayConsejos && <Boton titulo="Ver consejos de Flor" variante="suave" onPress={() => setConsejos(true)} />}
+      <Hoja visible={consejos} titulo="Consejos de Flor" onCerrar={() => setConsejos(false)}>
+        {inteligencia && <Consejos datos={inteligencia} onPedirMas={pedirMas} />}
+      </Hoja>
     </Pantalla>
   );
 }
@@ -121,6 +136,6 @@ export function PosicionScreen() {
 const styles = StyleSheet.create({
   rejilla: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   metrica: { flexBasis: '46%', flexGrow: 1, borderRadius: radius.chip, padding: spacing.md, gap: spacing.xs },
-  idea: { gap: spacing.xxs, paddingTop: spacing.sm },
+  idea: { gap: spacing.xxs, padding: spacing.md, borderRadius: radius.chip },
   perfil: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
 });

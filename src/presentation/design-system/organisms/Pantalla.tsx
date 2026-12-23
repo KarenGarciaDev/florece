@@ -1,10 +1,11 @@
-import { useNavigation } from '@react-navigation/native';
+import { NavigationProp, useNavigation } from '@react-navigation/native';
+import { PestanasRutas } from '../../navigation/rutas';
 import { Image } from 'expo-image';
 import { ReactNode, useState } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Texto } from '../atoms';
-import { BotonIcono, Hoja, Marca } from '../molecules';
+import { BotonIcono, Fila, Hoja, Marca } from '../molecules';
 import { ANCHO_CONTENIDO, ANCHO_FORMULARIO, useEsAncho } from '../responsive';
 import { useTema } from '../theme/BusinessThemeProvider';
 import { colors, spacing } from '../tokens';
@@ -17,6 +18,7 @@ const campana = require('../../../../assets/figma/bell.svg');
 function Notificaciones({ alertas }: { alertas: Alerta[] }) {
   const tema = useTema();
   const [abierto, setAbierto] = useState(false);
+  const navigation = useNavigation<NavigationProp<PestanasRutas>>();
   return (
     <>
       <Pressable accessibilityRole="button" accessibilityLabel={`Notificaciones: ${alertas.length}`} onPress={() => setAbierto(true)} style={styles.campana}>
@@ -29,7 +31,9 @@ function Notificaciones({ alertas }: { alertas: Alerta[] }) {
       </Pressable>
       <Hoja visible={abierto} titulo="Notificaciones" onCerrar={() => setAbierto(false)}>
         {alertas.length === 0 && <Texto variante="detalle">Todo al día.</Texto>}
-        {alertas.map((a) => <Texto key={a.id} variante="accion">• {a.mensaje}</Texto>)}
+        {alertas.map((a) => (a.tipo === 'contenido' ? (
+          <Fila key={a.id} titulo={a.mensaje} onPress={() => { setAbierto(false); navigation.navigate('Posicion', { consejos: true }); }} />
+        ) : <Texto key={a.id} variante="accion">• {a.mensaje}</Texto>))}
       </Hoja>
     </>
   );

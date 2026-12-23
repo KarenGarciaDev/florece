@@ -1,11 +1,12 @@
 import { ResultadoBenford } from './AuditorBenfordService';
+import { Extraccion } from './DatosSociales';
 import { Dinero } from './Dinero';
 import { Inventario } from './Inventario';
 import { DIAS_AVISO_PAGO, diasHastaVisita, Proveedor } from './Proveedor';
 
 export interface Alerta {
   readonly id: string;
-  readonly tipo: 'inventario' | 'auditoria' | 'finanzas' | 'pago';
+  readonly tipo: 'inventario' | 'auditoria' | 'finanzas' | 'pago' | 'contenido';
   readonly mensaje: string;
 }
 
@@ -14,6 +15,16 @@ function alertaPago(p: Proveedor, ahora: Date): Alerta | null {
   if (dias === null || dias > DIAS_AVISO_PAGO) return null;
   const cuando = dias < 0 ? `vencido (${p.diaVisita})` : dias === 0 ? 'hoy' : dias === 1 ? 'mañana' : `en ${dias} días`;
   return { id: `pago-${p.id}`, tipo: 'pago', mensaje: `Pago a ${p.nombre}: ${p.montoPagar.formatear()} ${cuando}` };
+}
+
+/** Una novedad por cada captura con videos: su id cambia solo si hay datos nuevos. */
+export function avisoDeContenido(negocioId: string, extraccion: Extraccion | null): Alerta | null {
+  if (!extraccion?.datos.publicaciones.length) return null;
+  return {
+    id: `contenido-${negocioId}-${extraccion.datos.capturadoEl.getTime()}`,
+    tipo: 'contenido',
+    mensaje: 'Flor tiene 3 ideas nuevas para tu próximo video',
+  };
 }
 
 export function generarAlertas(datos: {

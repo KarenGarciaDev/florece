@@ -6,7 +6,7 @@ import { Texto } from '../atoms';
 import { colors, radius, spacing, TOUCH_MIN } from '../tokens';
 
 const ICONOS: Record<Alerta['tipo'], keyof typeof MaterialIcons.glyphMap> = {
-  inventario: 'inventory-2', auditoria: 'fact-check', finanzas: 'trending-down', pago: 'payments',
+  inventario: 'inventory-2', auditoria: 'fact-check', finanzas: 'trending-down', pago: 'payments', contenido: 'auto-awesome',
 };
 
 /** Banner flotante en la parte superior. */

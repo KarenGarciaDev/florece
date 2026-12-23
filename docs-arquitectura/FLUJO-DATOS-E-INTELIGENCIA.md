@@ -73,7 +73,7 @@ Las peticiones envían cabeceras de navegador. Estas medidas reducen la carga, p
 
 ### Qué recibe el emprendedor
 
-`analizarContenido` (dominio) produce tres bloques: el video más visto con posibles razones, lo que pide el público y dos ideas para grabar. Los pedidos salen de los comentarios cuando se pueden ver; en la práctica la vista pública no suele mostrarlos y entonces se usan los temas repetidos, indicándolo en pantalla. El Big Five solo ajusta el estilo sugerido: no se muestra.
+`analizarContenido` (dominio) produce tres bloques: el video más visto con posibles razones, lo que pide el público y tres ideas para grabar según el rubro. Se ven en «Ver consejos de Flor» y se anuncian con un aviso. Los pedidos salen de los comentarios cuando se pueden ver; en la práctica la vista pública no suele mostrarlos y entonces se usan los temas repetidos, indicándolo en pantalla. El Big Five solo ajusta el estilo sugerido: no se muestra.
 
 ## 3. Big Five
 
