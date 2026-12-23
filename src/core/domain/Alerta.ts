@@ -16,13 +16,15 @@ function alertaPago(p: Proveedor, ahora: Date): Alerta | null {
   return { id: `pago-${p.id}`, tipo: 'pago', mensaje: `Pago a ${p.nombre}: ${p.montoPagar.formatear()} ${cuando}` };
 }
 
-/** Una novedad por cada captura con videos: su id cambia solo si hay datos nuevos. */
+/** Una novedad por cada captura: su id cambia solo si hay datos nuevos. */
 export function avisoDeContenido(negocioId: string, extraccion: Extraccion | null): Alerta | null {
-  if (!extraccion?.datos.publicaciones.length) return null;
+  if (!extraccion) return null;
   return {
     id: `contenido-${negocioId}-${extraccion.datos.capturadoEl.getTime()}`,
     tipo: 'contenido',
-    mensaje: 'Flor tiene 3 ideas nuevas para tu próximo video',
+    mensaje: extraccion.datos.publicaciones.length
+      ? 'Flor tiene 3 ideas nuevas para tu próximo video'
+      : 'Tu análisis de TikTok está listo',
   };
 }
 

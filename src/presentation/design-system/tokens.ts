@@ -3,6 +3,8 @@ export const colors = {
   tinta: '#27213d',
   texto: '#665f74',
   crema: '#fff9f5',
+  /** Contador de la campana: igual en todos los rubros. */
+  notificacion: '#c62828',
   blanco: '#ffffff',
   borde: '#ede5e0',
   bordeCampo: '#786e80',

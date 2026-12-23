@@ -116,13 +116,22 @@ export function PosicionScreen() {
           </View>
         ))}
       </View>
-      {negocio.perfilTikTok && !analizando && inteligencia?.pedidos.origen !== 'comentarios' && (
+      {negocio.perfilTikTok && !analizando && (
         <Tarjeta>
-          <Texto variante="accion">Ejemplos de preguntas en tu sector</Texto>
-          <Texto variante="detalle" color={colors.texto}>No son comentarios de tu cuenta. Muestran lo que suelen preguntar los clientes.</Texto>
-          {comentariosDeEjemplo(negocio.tipoNegocio, negocio.tipoPersonalizado).map((c) => (
-            <View key={c} style={[styles.idea, { backgroundColor: tema.suave }]}><Texto variante="detalle">«{c}»</Texto></View>
-          ))}
+          {inteligencia?.pedidos.origen === 'comentarios' ? (
+            <>
+              <Texto variante="accion">Lo que más piden tus clientes</Texto>
+              {inteligencia.pedidos.items.map((p) => <Fila key={p.titulo} titulo={p.titulo} detalle={p.detalle} />)}
+            </>
+          ) : (
+            // Ejemplos del rubro: el título no los atribuye a la cuenta.
+            <>
+              <Texto variante="accion">Lo que suelen preguntar en tu rubro</Texto>
+              {comentariosDeEjemplo(negocio.tipoNegocio, negocio.tipoPersonalizado).map((c) => (
+                <View key={c} style={[styles.idea, { backgroundColor: tema.suave }]}><Texto variante="detalle">{c}</Texto></View>
+              ))}
+            </>
+          )}
         </Tarjeta>
       )}
       {hayConsejos && <Boton titulo="Ver consejos de Flor" variante="suave" onPress={() => setConsejos(true)} />}

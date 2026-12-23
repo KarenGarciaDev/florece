@@ -1,6 +1,7 @@
 # Changelog
 ## [Sin publicar]
 ### Added
+- Aviso flotante cada vez que termina un análisis y contador rojo en la campana.
 - Preguntas habituales en una ventana emergente, según el rubro.
 - Ejemplos de preguntas del sector en Posicionamiento, identificados como ejemplos.
 - Preguntas por voz a Flor en navegadores compatibles.

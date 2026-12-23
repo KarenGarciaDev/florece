@@ -16,7 +16,6 @@ import { Alerta } from '../../../core/domain/Alerta';
 const campana = require('../../../../assets/figma/bell.svg');
 
 function Notificaciones({ alertas }: { alertas: Alerta[] }) {
-  const tema = useTema();
   const [abierto, setAbierto] = useState(false);
   const navigation = useNavigation<NavigationProp<PestanasRutas>>();
   return (
@@ -24,7 +23,7 @@ function Notificaciones({ alertas }: { alertas: Alerta[] }) {
       <Pressable accessibilityRole="button" accessibilityLabel={`Notificaciones: ${alertas.length}`} onPress={() => setAbierto(true)} style={styles.campana}>
         <Image source={campana} style={{ width: 28, height: 28 }} />
         {alertas.length > 0 && (
-          <View style={[styles.contador, { backgroundColor: tema.primario }]}>
+          <View style={[styles.contador, { backgroundColor: colors.notificacion }]}>
             <Texto variante="micro" color={colors.blanco}>{alertas.length}</Texto>
           </View>
         )}

@@ -75,7 +75,7 @@ Las peticiones envían cabeceras de navegador. Estas medidas reducen la carga, p
 
 `analizarContenido` (dominio) produce tres bloques: el video más visto con posibles razones, lo que pide el público y tres ideas para grabar según el rubro. Se ven en «Ver consejos de Flor» y se anuncian con un aviso. Los pedidos salen de los comentarios cuando se pueden ver; en la práctica la vista pública no suele mostrarlos y entonces se usan los temas repetidos, indicándolo en pantalla. El Big Five solo ajusta el estilo sugerido: no se muestra.
 
-Cuando no hay comentarios visibles, Posicionamiento muestra además 3 **ejemplos inventados del rubro**, rotulados «No son comentarios de tu cuenta». No entran en el análisis ni se guardan.
+Con comentarios visibles, Posicionamiento muestra «Lo que más piden tus clientes». Sin ellos muestra 3 **ejemplos inventados del rubro** bajo «Lo que suelen preguntar en tu rubro», sin atribuirlos a la cuenta. No entran en el análisis ni se guardan.
 
 ## 3. Big Five (interno)
 
@@ -161,7 +161,7 @@ flowchart LR
 | Gastos mayores que ventas | Ventas de hoy menos gastos de hoy < 0 |
 | Pago a proveedor | Monto > 0 y la visita es en 2 días o menos, o la fecha ya pasó |
 | Stock bajo | Producto o materia prima con cantidad ≤ mínimo (los servicios no) |
-| Ideas nuevas | Hay una captura de TikTok con videos; se anuncia una vez |
+| Análisis listo o ideas nuevas | Hay una captura de TikTok; el aviso flotante sale al verla por primera vez y cada vez que termina un análisis |
 
 El día de visita puede ser un día de la semana o una fecha `dd/mm` o `dd/mm/aaaa`. Para dar un pago por hecho, se deja el monto vacío.
 

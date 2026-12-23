@@ -8,8 +8,8 @@ const DURACION_MS = 4000;
 interface Avisos {
   /** Alertas vigentes de un panel: se muestran las que aparecen por primera vez. */
   publicar: (alertas: readonly Alerta[]) => void;
-  /** Una novedad suelta, como las ideas de contenido. */
-  anunciar: (alerta: Alerta) => void;
+  /** Una novedad suelta. Con `repetir` vuelve a mostrarse aunque ya se haya visto. */
+  anunciar: (alerta: Alerta, repetir?: boolean) => void;
 }
 
 const Contexto = createContext<Avisos>({ publicar: () => {}, anunciar: () => {} });
@@ -19,9 +19,9 @@ export function AlertasProvider({ children }: { children: ReactNode }) {
   const vistas = useRef(new Set<string>());
   const [cola, setCola] = useState<Alerta[]>([]);
 
-  const anunciar = useCallback((alerta: Alerta) => {
+  const anunciar = useCallback((alerta: Alerta, repetir = false) => {
     avisosVistos.visto(alerta.id).then((visto) => {
-      if (visto) return;
+      if (visto && !repetir) return;
       void avisosVistos.marcar(alerta.id);
       setCola((c) => (c.some((a) => a.id === alerta.id) ? c : [...c, alerta]));
     }).catch(() => undefined);
