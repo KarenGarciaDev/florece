@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { InteligenciaContenido } from '../../core/domain/InteligenciaContenido';
 import { Boton, Tarjeta, Texto } from '../design-system/atoms';
-import { Avatar, Barra, BarraProgreso, Fila, Hoja } from '../design-system/molecules';
+import { Avatar, BarraProgreso, Fila, Hoja } from '../design-system/molecules';
 import { Pantalla } from '../design-system/organisms/Pantalla';
 import { useTema } from '../design-system/theme/BusinessThemeProvider';
 import { useEsAncho } from '../design-system/responsive';
@@ -70,18 +70,13 @@ export function PosicionScreen() {
     navigation.navigate('Hablar', { pregunta: 'Dame más ideas para mis videos' });
   };
   // Sin ningún valor conocido queda en 0 y la tarjeta se oculta.
-  const sumar = (clave: 'vistas' | 'meGusta' | 'comentarios') =>
+  const sumar = (clave: 'vistas' | 'meGusta') =>
     datos?.publicaciones.reduce((s, p) => s + (p[clave] ?? 0), 0) ?? 0;
   const metricas = datos ? ([
     ['Seguidores', datos.seguidores ?? 0, colors.lavanda],
     ['Visualizaciones', sumar('vistas'), colors.suaveNaranja],
     ['Me gusta', datos.meGustaPerfil ?? sumar('meGusta'), colors.suaveRosa],
-    ['Comentarios', sumar('comentarios'), colors.suaveVerde],
   ] as const).filter(([, valor]) => valor > 0) : [];
-  const top = (datos?.publicaciones ?? []).filter((p) => p.vistas)
-    .sort((a, b) => b.vistas! - a.vistas!).slice(0, 3);
-  const maximo = top[0]?.vistas ?? 1;
-
   return (
     <Pantalla saludo={negocio.nombre} titulo="Posicionamiento" alertas={panel?.alertas ?? []}>
       {negocio.perfilTikTok ? (
@@ -121,12 +116,6 @@ export function PosicionScreen() {
           </View>
         ))}
       </View>
-      {top.length > 0 && (
-        <Tarjeta>
-          <Texto variante="accion">Videos con más vistas</Texto>
-          {top.map((p, i) => <Barra key={p.url} etiqueta={(p.descripcion.trim() || `Video #${i + 1}`).slice(0, 14)} proporcion={p.vistas! / maximo} valor={p.vistas!.toLocaleString('es-EC')} />)}
-        </Tarjeta>
-      )}
       {hayConsejos && <Boton titulo="Ver consejos de Flor" variante="suave" onPress={() => setConsejos(true)} />}
       <Hoja visible={consejos} titulo="Consejos de Flor" onCerrar={() => setConsejos(false)}>
         {inteligencia && <Consejos datos={inteligencia} onPedirMas={pedirMas} />}

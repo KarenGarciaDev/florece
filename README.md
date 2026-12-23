@@ -21,8 +21,8 @@ Una aplicación multiplataforma (iOS, Android y web) para pequeños negocios: pa
 | **Inventario** | Empieza vacío. **Producto físico** (stock y mínimo) o **Servicio** (solo precio, sin alertas de stock) |
 | **Proveedores** | Nombre, insumo, teléfono, día de visita, monto a pagar y notas |
 | **Ejemplos por rubro** | Los textos de ayuda de los formularios cambian según el tipo de negocio |
-| **Posicionamiento** | Foto de perfil, métricas con datos, videos con más vistas y «Consejos de Flor» (3 ideas para grabar) |
-| **Asistente Flor** | Reposición, proveedores, revisión de registros, más ideas de video y resumen del día |
+| **Posicionamiento** | Foto de perfil, seguidores, visualizaciones, me gusta y «Consejos de Flor» (3 ideas para grabar) |
+| **Asistente Flor** | Preguntas escritas o por voz (en navegadores compatibles): reposición, proveedores, revisión de registros, más ideas de video y resumen del día |
 | **Informes** | Balance del período, margen de ganancia, lo más vendido y avisos sencillos |
 | **Notificaciones** | Aviso flotante y campana en las pantallas principales |
 | **Recuperación de datos** | Nombre del negocio + código, sin usuario ni contraseña (requiere Supabase) |
@@ -218,7 +218,8 @@ $env:PYTHONPATH = "src"
 
 ## Limitaciones actuales
 
-- Flor y las ideas de video funcionan por reglas y plantillas, sin modelo de lenguaje ni voz.
+- Flor y las ideas de video funcionan por reglas y plantillas, sin modelo de lenguaje.
+- La voz usa el reconocimiento del navegador (Chrome, Edge, Safari), que puede enviar el audio a su proveedor. En Expo Go y en navegadores sin esa función se escribe o se dicta con el teclado.
 - Los comentarios de TikTok casi nunca están visibles sin verificación; entonces se usan los temas que se repiten en los videos.
 - Sin código de recuperación no hay forma de traer los datos a otro equipo.
 - Con Supabase configurado, ventas, gastos, inventario y proveedores necesitan conexión.

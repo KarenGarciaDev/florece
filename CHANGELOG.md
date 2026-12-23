@@ -1,6 +1,9 @@
 # Changelog
 ## [Sin publicar]
 ### Added
+- Preguntas por voz a Flor en navegadores compatibles.
+- Acceso a la recuperación desde el paso 1 del registro.
+- Posicionamiento sin la gráfica de videos ni la tarjeta de comentarios.
 - Recuperación del negocio en otro equipo con su nombre y un código (migración 006).
 - Informes con balance, margen, más vendidos y avisos sencillos.
 - Guías de arquitectura y despliegue ampliadas.

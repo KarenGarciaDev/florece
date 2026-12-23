@@ -83,6 +83,7 @@ export function NegocioScreen({ navigation }: NativeStackScreenProps<OnboardingR
         )}
         <Texto variante="seccion">¿Cuál es el nombre de tu empresa?</Texto>
         <Campo sinEtiqueta etiqueta="Nombre de tu empresa" placeholder={EJEMPLOS[tipo ?? 'otro'].negocio} value={nombre} onChangeText={setNombre} maxLength={60} />
+        <RecuperarDatos nombreInicial={nombre} />
         <Hoja visible={abierto} titulo="Tipo de negocio" onCerrar={() => setAbierto(false)}>
           {TIPOS_NEGOCIO.map((t) => (
             <Boton key={t} variante="suave" titulo={ETIQUETAS_NEGOCIO[t]} onPress={() => { setTipo(t); setAbierto(false); }} />

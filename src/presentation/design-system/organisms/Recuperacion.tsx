@@ -8,7 +8,7 @@ import { Hoja } from '../molecules';
 import { colors, typography } from '../tokens';
 
 /** Botón y formulario para traer un negocio desde otro dispositivo. Requiere Supabase. */
-export function RecuperarDatos({ onRecuperado }: { onRecuperado?: () => void }) {
+export function RecuperarDatos({ onRecuperado, nombreInicial }: { onRecuperado?: () => void; nombreInicial?: string }) {
   const { setNegocio } = useNegocio();
   const { ocupado, ejecutar } = useAccion();
   const [abierto, setAbierto] = useState(false);
@@ -26,7 +26,7 @@ export function RecuperarDatos({ onRecuperado }: { onRecuperado?: () => void }) 
 
   return (
     <>
-      <Boton variante="suave" titulo="Ya tengo un negocio registrado / Recuperar mis datos" onPress={() => setAbierto(true)} />
+      <Boton variante="suave" titulo="Ya tengo un negocio registrado / Recuperar mis datos" onPress={() => { if (nombreInicial) setNombre(nombreInicial); setAbierto(true); }} />
       <Hoja visible={abierto} titulo="Recuperar mis datos" onCerrar={() => setAbierto(false)}>
         <Campo etiqueta="Nombre de tu negocio" placeholder="El que usaste al registrarte" value={nombre} onChangeText={setNombre} />
         <Campo etiqueta="Código de recuperación" placeholder="A1B2-C3D4-E5F6" value={codigo} onChangeText={setCodigo} autoCapitalize="characters" autoCorrect={false} />

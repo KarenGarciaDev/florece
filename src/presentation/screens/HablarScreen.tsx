@@ -10,6 +10,7 @@ import { useTema } from '../design-system/theme/BusinessThemeProvider';
 import { colors, radius, spacing, typography } from '../design-system/tokens';
 import { usePanel } from '../hooks/usePanel';
 import { useAsistente } from '../hooks/useAsistente';
+import { useDictado } from '../hooks/useDictado';
 import { PestanasRutas } from '../navigation/rutas';
 
 const PREGUNTAS = ['¿Qué necesito comprar?', '¿A quién debo pagar?', '¿Cómo puedo mejorar mi negocio?'];
@@ -31,6 +32,14 @@ export function HablarScreen() {
     navigation.setParams({ pregunta: undefined } as never);
   }, [params?.pregunta]);
 
+  const dictado = useDictado({
+    alTranscribir: setTexto,
+    alTerminar: (frase) => { void preguntar(frase); setTexto(''); },
+    alTeclado: () => entrada.current?.focus(),
+  });
+  // Al cambiar de pestaña el micrófono se apaga.
+  useEffect(() => navigation.addListener('blur', dictado.cancelar), [navigation]);
+
   const enviar = () => {
     void preguntar(texto);
     setTexto('');
@@ -41,12 +50,14 @@ export function HablarScreen() {
       <View style={{ alignItems: 'center', gap: spacing.sm }}>
         <Texto variante="seccion">Hola, soy Flor ✨</Texto>
         <Texto variante="detalle" color={colors.texto}>¿En qué puedo ayudarte hoy?</Texto>
-        <Pressable accessibilityRole="button" accessibilityLabel="Preguntar a Flor" onPress={() => entrada.current?.focus()} style={[styles.halo, { backgroundColor: tema.suave }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={dictado.escuchando ? 'Dejar de escuchar' : 'Hablar con Flor'} onPress={dictado.alternar} style={[styles.halo, { backgroundColor: dictado.escuchando ? colors.suaveRosa : tema.suave }]}>
           <View style={[styles.micro, { backgroundColor: tema.acento }]}>
-            <MaterialIcons name="mic-none" size={32} color={colors.blanco} />
+            <MaterialIcons name={dictado.escuchando ? 'stop' : 'mic-none'} size={32} color={colors.blanco} />
           </View>
         </Pressable>
-        <Texto color={colors.texto}>La voz aún no está disponible: escribe o usa el dictado del teclado.</Texto>
+        <View accessibilityLiveRegion="polite">
+          <Texto color={colors.texto}>{dictado.escuchando ? 'Te escucho...' : dictado.aviso ?? 'Toca el micrófono y haz tu pregunta.'}</Texto>
+        </View>
       </View>
       <TextInput ref={entrada} accessibilityLabel="Tu pregunta" placeholder="Escribe tu pregunta" placeholderTextColor="#766c77" value={texto} onChangeText={setTexto} onSubmitEditing={enviar} returnKeyType="send" style={escalar(styles.entrada, escala)} />
       <Boton titulo="Preguntar" onPress={enviar} deshabilitado={ocupado || !texto.trim()} />

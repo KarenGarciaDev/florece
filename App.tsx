@@ -1,6 +1,6 @@
 import { PatuaOne_400Regular } from '@expo-google-fonts/patua-one';
 import { SortsMillGoudy_400Regular } from '@expo-google-fonts/sorts-mill-goudy';
-import { NavigationContainer } from '@react-navigation/native';
+import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, View } from 'react-native';
@@ -30,7 +30,7 @@ function Raiz() {
   }
   return (
     <BusinessThemeProvider tipoNegocio={negocio?.tipoNegocio}>
-      <NavigationContainer>
+      <NavigationContainer theme={{ ...DefaultTheme, colors: { ...DefaultTheme.colors, background: colors.crema } }}>
         <StatusBar style="auto" />
         <AppNavigator />
       </NavigationContainer>

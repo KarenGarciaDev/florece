@@ -167,6 +167,10 @@ El día de visita puede ser un día de la semana o una fecha `dd/mm` o `dd/mm/aa
 
 `ConsultarAsistenteUseCase` arma el contexto (rubro, totales del día, productos por reponer, proveedores, auditorías y Big Five si existe) y lo entrega a `AsistenteIAPort`. El adaptador actual responde por **reglas** (palabras clave): no usa un modelo de lenguaje ni red.
 
+### Voz
+
+`useDictado` (presentación) usa la Web Speech API en web (`es-EC`): transcribe mientras se habla y envía la frase al mismo caso de uso que el texto escrito. Sin permiso, o si no se oye nada, muestra un aviso sencillo. En el teléfono con Expo Go no existe esa API: se enfoca el campo para usar el dictado del teclado. La app no guarda audio, pero el navegador puede enviarlo a su proveedor para reconocerlo.
+
 ## 7. Informes
 
 `resumirFinanzas` calcula, para hoy, semana, mes o año: el **margen** (ganancia / ventas), avisos en lenguaje sencillo (pérdida del período, pagos próximos, stock bajo) y el panel aporta los **3 más vendidos** por unidades.

@@ -169,7 +169,7 @@ El único lugar que conoce la tecnología externa: el cliente de Supabase, los *
 Adaptador primario: es quien inicia las acciones.
 
 - `screens/`: una por vista.
-- `hooks/`: conectan las pantallas con los casos de uso (`useNegocio`, `usePanel`, `usePosicionamiento`, `useAsistente`).
+- `hooks/`: conectan las pantallas con los casos de uso (`useNegocio`, `usePanel`, `usePosicionamiento`, `useAsistente`, `useDictado`).
 - `design-system/`: `tokens.ts`, `atoms`, `molecules`, `organisms` (Atomic Design) y los proveedores de tema y accesibilidad.
 - `responsive.ts`: desde 768 px cambia la disposición (barra lateral, cuadrículas, formularios centrados).
 - `useAlertas`: muestra como banner cada alerta nueva.
