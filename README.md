@@ -21,8 +21,8 @@ Una aplicación multiplataforma (iOS, Android y web) para pequeños negocios: pa
 | **Inventario** | Empieza vacío. **Producto físico** (stock y mínimo) o **Servicio** (solo precio, sin alertas de stock) |
 | **Proveedores** | Nombre, insumo, teléfono, día de visita, monto a pagar y notas |
 | **Ejemplos por rubro** | Los textos de ayuda de los formularios cambian según el tipo de negocio |
-| **Posicionamiento** | Foto de perfil, seguidores, visualizaciones, me gusta y «Consejos de Flor» (3 ideas para grabar) |
-| **Asistente Flor** | Preguntas escritas o por voz (en navegadores compatibles): reposición, proveedores, revisión de registros, más ideas de video y resumen del día |
+| **Posicionamiento** | Foto de perfil, seguidores, visualizaciones, me gusta y «Consejos de Flor» (3 ideas para grabar). Sin comentarios visibles, muestra ejemplos del rubro señalados como tales |
+| **Asistente Flor** | Ventana de preguntas habituales por rubro; preguntas escritas o por voz (en navegadores compatibles): reposición, proveedores, revisión de registros, más ideas de video y resumen del día |
 | **Informes** | Balance del período, margen de ganancia, lo más vendido y avisos sencillos |
 | **Notificaciones** | Aviso flotante y campana en las pantallas principales |
 | **Recuperación de datos** | Nombre del negocio + código, sin usuario ni contraseña (requiere Supabase) |

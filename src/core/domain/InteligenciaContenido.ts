@@ -115,12 +115,13 @@ function estilo(perfil?: PerfilBigFive): string {
   return puntajes[dominante] > 0 ? `${ESTILOS[dominante]} ${ESTILO_BASE}` : ESTILO_BASE;
 }
 
-interface Rubro { llamada: string; ideas: readonly [titulo: string, gancho: string][] }
+interface Rubro { llamada: string; comentarios: readonly string[]; ideas: readonly [titulo: string, gancho: string][] }
 
 /** Las 3 primeras ideas van en los consejos; las demás las entrega Flor cuando le piden más. */
 const GUIAS = {
   belleza: {
     llamada: 'Escríbeme hoy y agenda tu cita.',
+    comentarios: ['¿Qué precio tiene el corte y dónde están ubicados?', 'Me encantó el resultado, ¿atienden hoy?', '¿Puedo agendar una cita para el sábado?'],
     ideas: [
       ['Antes y después', 'Mira cómo llegó y cómo se fue.'],
       ['El error más común', 'Si haces esto en casa, deja de hacerlo.'],
@@ -132,6 +133,7 @@ const GUIAS = {
   },
   panaderia: {
     llamada: 'Aparta tu pan de hoy por mensaje.',
+    comentarios: ['¿Hacen entregas a domicilio?', '¿A qué hora sale el pan calientito?', '¿Hacen pasteles por encargo?'],
     ideas: [
       ['Recién salido del horno', 'Escucha cómo cruje.'],
       ['De la masa a la vitrina', 'Esto pasa mientras tú todavía duermes.'],
@@ -143,6 +145,7 @@ const GUIAS = {
   },
   cafeteria: {
     llamada: 'Ven hoy o pide tu café por mensaje.',
+    comentarios: ['¿A qué hora abren?', '¿Dónde están ubicados? Quiero ir a probar.', '¿Tienen opciones sin lactosa?'],
     ideas: [
       ['Tu café en primer plano', 'Mira cómo se forma la espuma.'],
       ['El combo de la mañana', 'Si sales con prisa, pide esto.'],
@@ -154,6 +157,7 @@ const GUIAS = {
   },
   comida: {
     llamada: 'Haz tu pedido hoy por mensaje.',
+    comentarios: ['¿Cuánto cuesta el menú de hoy?', '¿Hacen entregas a domicilio?', '¿Se puede reservar mesa para el fin de semana?'],
     ideas: [
       ['Así lo preparamos', 'Esto pasa antes de que llegue a tu mesa.'],
       ['El plato estrella', 'Si vienes por primera vez, pide este.'],
@@ -165,6 +169,7 @@ const GUIAS = {
   },
   ropa: {
     llamada: 'Escríbenos tu talla y te la separamos.',
+    comentarios: ['¿Tienen disponible en otras tallas?', '¿Hacen envíos?', '¿Qué precio tiene y en qué colores viene?'],
     ideas: [
       ['Una prenda, tres looks', 'Una sola prenda y tres formas de usarla.'],
       ['Recién llegado', 'Acaba de llegar y no va a durar.'],
@@ -176,6 +181,7 @@ const GUIAS = {
   },
   comercio: {
     llamada: 'Escríbenos y te ayudamos a elegir.',
+    comentarios: ['¿Lo tienen disponible?', '¿Hacen envíos?', '¿Qué precio tiene y dónde están ubicados?'],
     ideas: [
       ['Lo más pedido', 'Esto es lo que más se llevan nuestros clientes.'],
       ['Recién llegado', 'Mira lo que acaba de entrar.'],
@@ -187,6 +193,7 @@ const GUIAS = {
   },
   servicio: {
     llamada: 'Escríbenos y agenda tu turno.',
+    comentarios: ['¿Cuánto cuesta el servicio?', '¿Tienen turno disponible esta semana?', '¿Atienden a domicilio?'],
     ideas: [
       ['Antes y después', 'Mira cómo llegó y cómo quedó.'],
       ['Señales de que necesitas ayuda', 'Si te está pasando esto, no lo dejes para después.'],
@@ -198,6 +205,7 @@ const GUIAS = {
   },
   otro: {
     llamada: 'Escríbenos y te contamos más.',
+    comentarios: ['¿Qué precio tiene?', '¿Dónde están ubicados?', '¿Qué días atienden?'],
     ideas: [
       ['Qué hacemos', 'Si todavía no nos conoces, esto es lo que hacemos.'],
       ['Detrás de cámaras', 'Así empieza un día en nuestro negocio.'],
@@ -216,6 +224,11 @@ function guiaDelRubro(tipo: TipoNegocio, personalizado: string | null): Rubro {
   // El rubro que escribió el usuario aparece en la primera idea.
   const [[, gancho], ...resto] = guia.ideas;
   return { ...guia, ideas: [[`${personalizado} por dentro`, gancho], ...resto] };
+}
+
+/** Muestras inventadas del rubro: nunca se presentan como comentarios de la cuenta. */
+export function comentariosDeEjemplo(tipo: TipoNegocio, personalizado: string | null): readonly string[] {
+  return guiaDelRubro(tipo, personalizado).comentarios;
 }
 
 /** Ideas que no aparecen en los consejos, para cuando se le piden más a Flor. */
@@ -250,4 +263,27 @@ export function analizarContenido(datos: DatosSociales, negocio: {
     pedidos: { origen: demandas.length ? 'comentarios' : items.length ? 'temas' : 'ninguno', items },
     ideas: (deLaAudiencia ? [deLaAudiencia, ...guia.ideas] : guia.ideas).slice(0, 3).map(idea),
   };
+}
+
+const PALABRAS: Record<TipoNegocio, { vendido: string; reponer: string }> = {
+  belleza: { vendido: 'servicio', reponer: '¿Qué productos de belleza debo reponer?' },
+  panaderia: { vendido: 'pan o producto', reponer: '¿Qué insumos debo reponer?' },
+  cafeteria: { vendido: 'bebida o producto', reponer: '¿Qué insumos debo reponer?' },
+  comida: { vendido: 'plato', reponer: '¿Qué ingredientes debo reponer?' },
+  ropa: { vendido: 'prenda', reponer: '¿Qué prendas debo reponer?' },
+  comercio: { vendido: 'producto', reponer: '¿Qué mercadería debo reponer?' },
+  otro: { vendido: 'producto', reponer: '¿Qué necesito comprar?' },
+};
+
+/** Sugerencias para Flor; el adaptador sabe responder cada una. */
+export function preguntasHabituales(tipo: TipoNegocio, personalizado: string | null): string[] {
+  const { vendido, reponer } = PALABRAS[tipo];
+  const palabra = tipo === 'otro' && esRubroDeServicios(tipo, personalizado) ? 'servicio' : vendido;
+  return [
+    '¿Cómo van mis ventas de hoy?',
+    `¿Qué ${palabra} se vende más?`,
+    reponer,
+    'Dame una idea de video para atraer clientes',
+    'Registrar una venta',
+  ];
 }

@@ -14,6 +14,14 @@ const CONSEJOS: Record<Exclude<Rasgo, 'neuroticismo'>, string> = {
 export class AsistenteFlorLocalAdapter implements AsistenteIAPort {
   async responder(pregunta: string, c: ContextoAsistente): Promise<string> {
     const p = pregunta.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (/registrar|anotar/.test(p)) {
+      return 'Para registrar una venta entra en Negocio > Ventas, elige el producto o servicio y la cantidad. El total se calcula solo.';
+    }
+    if (/se vende|mas vendido/.test(p)) {
+      return c.masVendido
+        ? `Este mes lo que más vendes es ${c.masVendido.concepto}: ${c.masVendido.unidades} en total.`
+        : 'Todavía no hay ventas este mes. Regístralas en Negocio > Ventas y te diré qué se vende más.';
+    }
     if (/video|tiktok|contenido/.test(p)) {
       const { ideas, llamada } = masIdeas(c.tipoNegocio, c.tipoNegocio === 'otro' && c.rubro !== 'Otro' ? c.rubro : null);
       const lista = ideas.map((i, n) => `${n + 1}. ${i.titulo}: «${i.gancho}»`).join('\n');

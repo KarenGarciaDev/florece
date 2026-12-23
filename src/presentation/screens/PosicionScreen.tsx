@@ -1,7 +1,7 @@
 import { NavigationProp, RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { InteligenciaContenido } from '../../core/domain/InteligenciaContenido';
+import { comentariosDeEjemplo, InteligenciaContenido } from '../../core/domain/InteligenciaContenido';
 import { Boton, Tarjeta, Texto } from '../design-system/atoms';
 import { Avatar, BarraProgreso, Fila, Hoja } from '../design-system/molecules';
 import { Pantalla } from '../design-system/organisms/Pantalla';
@@ -116,6 +116,15 @@ export function PosicionScreen() {
           </View>
         ))}
       </View>
+      {negocio.perfilTikTok && !analizando && inteligencia?.pedidos.origen !== 'comentarios' && (
+        <Tarjeta>
+          <Texto variante="accion">Ejemplos de preguntas en tu sector</Texto>
+          <Texto variante="detalle" color={colors.texto}>No son comentarios de tu cuenta. Muestran lo que suelen preguntar los clientes.</Texto>
+          {comentariosDeEjemplo(negocio.tipoNegocio, negocio.tipoPersonalizado).map((c) => (
+            <View key={c} style={[styles.idea, { backgroundColor: tema.suave }]}><Texto variante="detalle">«{c}»</Texto></View>
+          ))}
+        </Tarjeta>
+      )}
       {hayConsejos && <Boton titulo="Ver consejos de Flor" variante="suave" onPress={() => setConsejos(true)} />}
       <Hoja visible={consejos} titulo="Consejos de Flor" onCerrar={() => setConsejos(false)}>
         {inteligencia && <Consejos datos={inteligencia} onPedirMas={pedirMas} />}

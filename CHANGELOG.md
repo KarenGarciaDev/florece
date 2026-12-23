@@ -1,6 +1,8 @@
 # Changelog
 ## [Sin publicar]
 ### Added
+- Preguntas habituales en una ventana emergente, según el rubro.
+- Ejemplos de preguntas del sector en Posicionamiento, identificados como ejemplos.
 - Preguntas por voz a Flor en navegadores compatibles.
 - Acceso a la recuperación desde el paso 1 del registro.
 - Posicionamiento sin la gráfica de videos ni la tarjeta de comentarios.

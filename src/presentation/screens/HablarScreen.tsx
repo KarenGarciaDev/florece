@@ -2,8 +2,9 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { NavigationProp, RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { ComponentRef, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { preguntasHabituales } from '../../core/domain/InteligenciaContenido';
 import { Boton, Tarjeta, Texto } from '../design-system/atoms';
-import { Fila } from '../design-system/molecules';
+import { Fila, Hoja } from '../design-system/molecules';
 import { Pantalla } from '../design-system/organisms/Pantalla';
 import { escalar, useAccesibilidad } from '../design-system/theme/AccessibilityProvider';
 import { useTema } from '../design-system/theme/BusinessThemeProvider';
@@ -13,13 +14,12 @@ import { useAsistente } from '../hooks/useAsistente';
 import { useDictado } from '../hooks/useDictado';
 import { PestanasRutas } from '../navigation/rutas';
 
-const PREGUNTAS = ['¿Qué necesito comprar?', '¿A quién debo pagar?', '¿Cómo puedo mejorar mi negocio?'];
-
 export function HablarScreen() {
   const tema = useTema();
   const { escala } = useAccesibilidad();
   const { negocio, conversacion, ocupado, preguntar } = useAsistente();
   const [texto, setTexto] = useState('');
+  const [sugerencias, setSugerencias] = useState(false);
   const { panel } = usePanel('hoy', true);
   const entrada = useRef<ComponentRef<typeof TextInput>>(null);
   const navigation = useNavigation<NavigationProp<PestanasRutas>>();
@@ -61,18 +61,20 @@ export function HablarScreen() {
       </View>
       <TextInput ref={entrada} accessibilityLabel="Tu pregunta" placeholder="Escribe tu pregunta" placeholderTextColor="#766c77" value={texto} onChangeText={setTexto} onSubmitEditing={enviar} returnKeyType="send" style={escalar(styles.entrada, escala)} />
       <Boton titulo="Preguntar" onPress={enviar} deshabilitado={ocupado || !texto.trim()} />
+      <Boton variante="suave" titulo="Preguntas habituales" onPress={() => setSugerencias(true)} />
       {conversacion.map((m, i) => (
         <Tarjeta key={conversacion.length - i}>
           <Texto color={colors.texto}>{m.pregunta}</Texto>
           <Texto variante="cuerpo">{m.respuesta}</Texto>
         </Tarjeta>
       ))}
-      <Texto variante="titulo">Preguntas habituales</Texto>
-      {PREGUNTAS.map((p) => (
-        <View key={p} style={[styles.sugerencia, { backgroundColor: tema.suave }]}>
-          <Fila titulo={p} onPress={() => void preguntar(p)} />
-        </View>
-      ))}
+      <Hoja visible={sugerencias} titulo="Preguntas habituales" onCerrar={() => setSugerencias(false)}>
+        {preguntasHabituales(negocio.tipoNegocio, negocio.tipoPersonalizado).map((p) => (
+          <View key={p} style={[styles.sugerencia, { backgroundColor: tema.suave }]}>
+            <Fila titulo={p} onPress={() => { setSugerencias(false); void preguntar(p); }} />
+          </View>
+        ))}
+      </Hoja>
     </Pantalla>
   );
 }

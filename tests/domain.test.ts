@@ -18,6 +18,7 @@ import { Dinero } from '../src/core/domain/Dinero';
 import { PerfilBigFive } from '../src/core/domain/PerfilBigFive';
 import { RecuperarNegocioUseCase } from '../src/core/application/use-cases/RecuperacionUseCases';
 import { resumirFinanzas } from '../src/core/domain/ResumenFinanciero';
+import { comentariosDeEjemplo, preguntasHabituales } from '../src/core/domain/InteligenciaContenido';
 import { analizarContenido, masIdeas } from '../src/core/domain/InteligenciaContenido';
 import { limpiarNumero } from '../src/core/domain/entradaNumerica';
 import { EJEMPLOS, esRubroDeServicios, etiquetaNegocio, TIPOS_NEGOCIO, UsuarioNegocio } from '../src/core/domain/UsuarioNegocio';
@@ -463,4 +464,16 @@ test('recuperar exige nombre y código, y activa solo lo que el puerto entrega',
   await assert.rejects(caso.ejecutar('Panadería Luna', 'ffff-ffff-ffff'), /No encontramos/);
   assert.equal((await caso.ejecutar('  panadería luna ', 'a1b2-c3d4-e5f6')).id, luna.id);
   assert.equal((await negocios.obtener())?.id, luna.id);
+});
+
+test('Flor responde cada pregunta habitual y hay 3 ejemplos por rubro', async () => {
+  const flor = new AsistenteFlorLocalAdapter();
+  const contexto = { nombreNegocio: 'Luna', tipoNegocio: 'belleza' as const, rubro: 'Belleza', ventasHoy: '$8,00', gastosHoy: '$0,00', gananciaHoy: '$8,00', porReponer: [], proveedores: [], auditorias: [], masVendido: { concepto: 'Corte', unidades: 3 } };
+  const respuestas = await Promise.all(preguntasHabituales('belleza', null).map((p) => flor.responder(p, contexto)));
+  [/ventas \$8,00/, /Corte: 3/, /existencias/, /ideas para tus videos/, /Negocio > Ventas/].forEach((esperado, i) => assert.match(respuestas[i], esperado));
+  for (const tipo of TIPOS_NEGOCIO) {
+    assert.equal(comentariosDeEjemplo(tipo, null).length, 3);
+    assert.equal(preguntasHabituales(tipo, null).length, 5);
+  }
+  assert.match(comentariosDeEjemplo('otro', 'Peluquería canina')[1], /turno/);
 });

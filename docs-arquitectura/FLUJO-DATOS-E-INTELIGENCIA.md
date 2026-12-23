@@ -75,6 +75,8 @@ Las peticiones envían cabeceras de navegador. Estas medidas reducen la carga, p
 
 `analizarContenido` (dominio) produce tres bloques: el video más visto con posibles razones, lo que pide el público y tres ideas para grabar según el rubro. Se ven en «Ver consejos de Flor» y se anuncian con un aviso. Los pedidos salen de los comentarios cuando se pueden ver; en la práctica la vista pública no suele mostrarlos y entonces se usan los temas repetidos, indicándolo en pantalla. El Big Five solo ajusta el estilo sugerido: no se muestra.
 
+Cuando no hay comentarios visibles, Posicionamiento muestra además 3 **ejemplos inventados del rubro**, rotulados «No son comentarios de tu cuenta». No entran en el análisis ni se guardan.
+
 ## 3. Big Five (interno)
 
 Se calcula y guarda, pero no se muestra: elige el tono de las ideas de video («Cómo grabarlo») y un consejo de Flor, sin nombrar rasgos.

@@ -10,6 +10,8 @@ export interface ContextoAsistente {
   readonly ventasHoy: string;
   readonly gastosHoy: string;
   readonly gananciaHoy: string;
+  /** Del mes en curso; ausente sin ventas. */
+  readonly masVendido?: { readonly concepto: string; readonly unidades: number };
   readonly porReponer: readonly string[];
   readonly proveedores: readonly string[];
   readonly auditorias: readonly ResultadoBenford[];

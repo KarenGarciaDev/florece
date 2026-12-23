@@ -15,6 +15,7 @@ export class ConsultarAsistenteUseCase {
   async ejecutar(negocio: UsuarioNegocio, pregunta: string): Promise<string> {
     if (!pregunta.trim()) throw new Error('Escribe tu pregunta');
     const panel = await this.panel.ejecutar(negocio.id, 'hoy');
+    const masVendido = (await this.panel.ejecutar(negocio.id, 'mes')).topProducto;
     // Contexto Benford tal como queda en la base; si falla, el calculado al momento.
     const auditorias = await this.auditorias.ejecutar(negocio.id).catch(() => panel.auditorias);
     const proveedores = (await this.proveedores?.listar(negocio.id).catch(() => [])) ?? [];
@@ -25,6 +26,7 @@ export class ConsultarAsistenteUseCase {
       ventasHoy: panel.totalVentas.formatear(),
       gastosHoy: panel.totalGastos.formatear(),
       gananciaHoy: panel.ganancia.formatear(),
+      ...(masVendido ? { masVendido: { concepto: masVendido.concepto, unidades: masVendido.unidades } } : {}),
       porReponer: panel.inventario.filter((i) => i.bajoMinimo).map((i) => i.nombre),
       auditorias,
       proveedores: proveedores.map((p) => `${p.nombre} (${p.insumo})`),
