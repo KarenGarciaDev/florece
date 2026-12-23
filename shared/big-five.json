@@ -1,0 +1,10 @@
+{
+  "textosMinimos": 3,
+  "senales": {
+    "apertura": "\\b(nuev\\w+|innova\\w*|creativ\\w+|prueba\\w*|descubr\\w+|especial\\w*|edicion|diferente)\\b",
+    "responsabilidad": "\\b(pedido\\w*|horario\\w*|entrega\\w*|reserva\\w*|garantia|puntual\\w*|calidad|atendemos)\\b",
+    "extraversion": "(!|¡|\\b(ven|vengan|visitanos|fiesta|celebr\\w+|comparte|etiqueta|sorteo)\\b)",
+    "amabilidad": "(❤|🥰|😍|\\b(gracias|carino|familia|amig\\w+|amor|querid\\w+|bienvenid\\w+)\\b)",
+    "neuroticismo": "\\b(problema\\w*|lament\\w+|disculp\\w+|urgente|queja\\w*|terrible|mal|preocupa\\w*)\\b"
+  }
+}
