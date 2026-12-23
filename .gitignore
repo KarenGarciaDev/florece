@@ -14,3 +14,12 @@ coverage/
 .venv/
 __pycache__/
 *.pyc
+
+# Archivos solo locales: no se publican
+.claude/
+CLAUDE.md
+AGENTS.md
+docs/
+
+# Nota de trabajo local
+services/intelligence/FLOR-30.md
