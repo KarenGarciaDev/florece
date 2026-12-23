@@ -1,0 +1,58 @@
+import { generarAlertas } from '../../domain/Alerta';
+import { AuditorBenfordService } from '../../domain/AuditorBenfordService';
+import { Dinero } from '../../domain/Dinero';
+import { Venta } from '../../domain/Venta';
+import { MovimientoRepository } from '../../ports/MovimientoRepository';
+import { PanelNegocio, Periodo } from '../dtos';
+
+export function inicioDelPeriodo(periodo: Periodo, ahora: Date): Date {
+  const inicio = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
+  if (periodo === 'semana') inicio.setDate(inicio.getDate() - 6);
+  if (periodo === 'mes') inicio.setDate(1);
+  if (periodo === 'anio') inicio.setMonth(0, 1);
+  return inicio;
+}
+
+function topProducto(ventas: Venta[]): PanelNegocio['topProducto'] {
+  const grupos = new Map<string, { concepto: string; unidades: number; total: Dinero }>();
+  for (const v of ventas) {
+    const clave = v.concepto.toLowerCase();
+    const previo = grupos.get(clave) ?? { concepto: v.concepto, unidades: 0, total: Dinero.cero() };
+    grupos.set(clave, { concepto: previo.concepto, unidades: previo.unidades + v.cantidad, total: previo.total.sumar(v.total) });
+  }
+  return [...grupos.values()].sort((a, b) => b.unidades - a.unidades)[0] ?? null;
+}
+
+export class ObtenerPanelUseCase {
+  constructor(private readonly movimientos: MovimientoRepository, private readonly auditor: AuditorBenfordService) {}
+
+  async ejecutar(negocioId: string, periodo: Periodo, ahora = new Date()): Promise<PanelNegocio> {
+    const [todasVentas, todosGastos, inventario] = await Promise.all([
+      this.movimientos.listarVentas(negocioId),
+      this.movimientos.listarGastos(negocioId),
+      this.movimientos.listarInventario(negocioId),
+    ]);
+    const desde = inicioDelPeriodo(periodo, ahora);
+    const ventas = todasVentas.filter((v) => v.fecha >= desde).sort((a, b) => +b.fecha - +a.fecha);
+    const gastos = todosGastos.filter((g) => g.fecha >= desde).sort((a, b) => +b.fecha - +a.fecha);
+    const totalVentas = ventas.reduce((s, v) => s.sumar(v.total), Dinero.cero());
+    const totalGastos = gastos.reduce((s, g) => s.sumar(g.total), Dinero.cero());
+    // La auditoría usa todo el historial: Benford necesita muestra amplia.
+    const auditorias = this.auditar(todasVentas.map((v) => v.total.centavos), todosGastos.map((g) => g.total.centavos), inventario.map((i) => i.cantidad));
+    return {
+      ventas, gastos, inventario, totalVentas, totalGastos,
+      ganancia: totalVentas.restar(totalGastos),
+      topProducto: topProducto(ventas),
+      auditorias,
+      alertas: generarAlertas(inventario, auditorias),
+    };
+  }
+
+  private auditar(ventas: number[], gastos: number[], inventario: number[]) {
+    return [
+      this.auditor.auditar('ventas', ventas),
+      this.auditor.auditar('gastos', gastos),
+      this.auditor.auditar('inventario', inventario),
+    ];
+  }
+}

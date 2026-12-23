@@ -1,0 +1,20 @@
+import { ResultadoBenford } from '../domain/AuditorBenfordService';
+import { PerfilBigFive } from '../domain/PerfilBigFive';
+import { TipoNegocio } from '../domain/UsuarioNegocio';
+
+export interface ContextoAsistente {
+  readonly nombreNegocio: string;
+  readonly tipoNegocio: TipoNegocio;
+  readonly ventasHoy: string;
+  readonly gastosHoy: string;
+  readonly gananciaHoy: string;
+  readonly porReponer: readonly string[];
+  readonly proveedores: readonly string[];
+  readonly auditorias: readonly ResultadoBenford[];
+  /** Solo presente si existe un perfil estimado. */
+  readonly bigFive?: PerfilBigFive;
+}
+
+export interface AsistenteIAPort {
+  responder(pregunta: string, contexto: ContextoAsistente): Promise<string>;
+}
