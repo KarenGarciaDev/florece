@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { casosDeUso } from '../../bootstrap/container';
-import { ETIQUETAS_NEGOCIO, TIPOS_NEGOCIO, TipoNegocio } from '../../core/domain/UsuarioNegocio';
+import { EJEMPLOS, ETIQUETAS_NEGOCIO, TIPOS_NEGOCIO, TipoNegocio } from '../../core/domain/UsuarioNegocio';
 import { Boton, Campo, Texto } from '../design-system/atoms';
 import { Hoja, logo } from '../design-system/molecules';
 import { Pantalla } from '../design-system/organisms/Pantalla';
@@ -79,7 +79,7 @@ export function NegocioScreen({ navigation }: NativeStackScreenProps<OnboardingR
           </>
         )}
         <Texto variante="seccion">¿Cuál es el nombre de tu empresa?</Texto>
-        <Campo sinEtiqueta etiqueta="Nombre de tu empresa" placeholder="Ej. Panadería Luna" value={nombre} onChangeText={setNombre} maxLength={60} />
+        <Campo sinEtiqueta etiqueta="Nombre de tu empresa" placeholder={EJEMPLOS[tipo ?? 'otro'].negocio} value={nombre} onChangeText={setNombre} maxLength={60} />
         <Hoja visible={abierto} titulo="Tipo de negocio" onCerrar={() => setAbierto(false)}>
           {TIPOS_NEGOCIO.map((t) => (
             <Boton key={t} variante="suave" titulo={ETIQUETAS_NEGOCIO[t]} onPress={() => { setTipo(t); setAbierto(false); }} />
@@ -114,7 +114,7 @@ export function TikTokScreen({ route }: NativeStackScreenProps<OnboardingRutas, 
         <Progreso paso={2} />
         <Texto variante="seccion">Ingresa tu usuario de TikTok</Texto>
         <Texto variante="detalle" color={colors.texto}>Es opcional. Puedes usar toda la app sin él.</Texto>
-        <Campo sinEtiqueta etiqueta="Usuario de TikTok" placeholder="@ panaderialuna" value={usuario} onChangeText={setUsuario} autoCapitalize="none" autoCorrect={false} />
+        <Campo sinEtiqueta etiqueta="Usuario de TikTok" placeholder="@ tunegocio" value={usuario} onChangeText={setUsuario} autoCapitalize="none" autoCorrect={false} />
         <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: acepta }} onPress={() => setAcepta(!acepta)} style={styles.check}>
           {/* Dibujada con vistas: se ve igual en móvil y web. */}
           <View style={[styles.casilla, acepta && styles.casillaMarcada]}>

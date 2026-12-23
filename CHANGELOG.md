@@ -3,7 +3,7 @@
 ### Added
 - Consejos de Flor en una vista aparte, con 3 ideas por rubro y acceso a pedir más.
 - Aviso flotante y en la campana cuando hay ideas nuevas.
-- Ejemplos del inventario según el rubro; los videos sin texto se numeran.
+- Ejemplos de inventario, proveedores, gastos y registro según el rubro; los videos sin texto se numeran.
 - Posicionamiento muestra el video más visto, lo que piden los clientes y dos ideas para grabar.
 - Caché de 6 horas, pausas y límite de consultas por minuto en el análisis de TikTok.
 - El perfil Big Five pasa a ser interno y se ocultan las métricas sin datos.

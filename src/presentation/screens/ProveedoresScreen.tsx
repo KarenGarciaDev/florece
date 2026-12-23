@@ -2,6 +2,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useState } from 'react';
 import { casosDeUso } from '../../bootstrap/container';
 import { Proveedor } from '../../core/domain/Proveedor';
+import { EJEMPLOS } from '../../core/domain/UsuarioNegocio';
 import { Boton, Campo, Tarjeta, Texto } from '../design-system/atoms';
 import { avisar } from '../design-system/dialogo';
 import { Fila, Hoja } from '../design-system/molecules';
@@ -64,8 +65,8 @@ export function ProveedoresScreen() {
         ))}
       </Tarjeta>
       <Hoja visible={abierto} titulo={form.id ? 'Editar proveedor' : 'Registrar proveedor'} onCerrar={() => setAbierto(false)}>
-        <Campo etiqueta="Nombre" placeholder="Ej. Molino del Valle" value={form.nombre} onChangeText={campo('nombre')} />
-        <Campo etiqueta="Insumo o categoría" placeholder="Ej. harina" value={form.insumo} onChangeText={campo('insumo')} />
+        <Campo etiqueta="Nombre" placeholder={EJEMPLOS[negocio.tipoNegocio].proveedor} value={form.nombre} onChangeText={campo('nombre')} />
+        <Campo etiqueta="Insumo o categoría" placeholder={EJEMPLOS[negocio.tipoNegocio].insumo} value={form.insumo} onChangeText={campo('insumo')} />
         <Campo etiqueta="Teléfono" placeholder="Opcional" value={form.telefono} onChangeText={(v) => campo('telefono')(v.replace(/[^\d+\s()-]/g, ''))} keyboardType="phone-pad" />
         <Campo etiqueta="Día de visita" placeholder="Ej. Lunes o 15/01/2027" value={form.diaVisita} onChangeText={campo('diaVisita')} />
         <Campo etiqueta="Monto a pagar" placeholder="Ej. 25,50 (vacío si no debes)" value={form.montoPagar} onChangeText={campo('montoPagar')} numerico="dinero" />

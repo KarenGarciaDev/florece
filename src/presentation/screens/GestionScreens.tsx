@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { casosDeUso } from '../../bootstrap/container';
 import { CategoriaInventario } from '../../core/domain/Inventario';
-import { ejemplosDeCatalogo, esRubroDeServicios } from '../../core/domain/UsuarioNegocio';
+import { EJEMPLOS, esRubroDeServicios } from '../../core/domain/UsuarioNegocio';
 import { Boton, Campo, Tarjeta, Texto } from '../design-system/atoms';
 import { Fila, Hoja, Segmentos } from '../design-system/molecules';
 import { FormularioVenta } from '../design-system/organisms/FormularioVenta';
@@ -118,7 +118,7 @@ export function GastosScreen() {
         {panel?.gastos.map((g) => <Fila key={g.id} titulo={g.concepto} valor={g.total.formatear()} />)}
       </Tarjeta>
       <Hoja visible={abierto} titulo="Registrar gasto" onCerrar={() => setAbierto(false)}>
-        <Campo etiqueta="Concepto" placeholder="¿En qué gastaste?" value={concepto} onChangeText={setConcepto} />
+        <Campo etiqueta="Concepto" placeholder={EJEMPLOS[negocio.tipoNegocio].gasto} value={concepto} onChangeText={setConcepto} />
         <Campo etiqueta="Total" placeholder="Total, ej. 12,50" value={total} onChangeText={setTotal} numerico="dinero" />
         <Boton titulo="Guardar gasto" onPress={guardar} deshabilitado={ocupado} />
       </Hoja>
@@ -137,7 +137,7 @@ export function InventarioScreen() {
   const [abierto, setAbierto] = useState(false);
   const [form, setForm] = useState(FORMULARIO_VACIO);
   const campo = (clave: Exclude<keyof typeof form, 'esServicio'>) => (valor: string) => setForm((f) => ({ ...f, [clave]: valor }));
-  const ejemplos = ejemplosDeCatalogo(negocio.tipoNegocio, negocio.tipoPersonalizado);
+  const ejemplos = EJEMPLOS[negocio.tipoNegocio];
   const esServicio = categoria === 'producto' && form.esServicio;
   const nuevoFormulario = () => ({ ...FORMULARIO_VACIO, esServicio: esRubroDeServicios(negocio.tipoNegocio, negocio.tipoPersonalizado) });
   const items = panel?.inventario.filter((i) => i.categoria === categoria) ?? [];

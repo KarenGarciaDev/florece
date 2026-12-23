@@ -48,7 +48,7 @@ export function Configuracion() {
               <Texto variante="cuerpo">Vinculado: @{negocio.perfilTikTok}</Texto>
             ) : (
               <>
-                <Campo etiqueta="Usuario de TikTok" placeholder="@panaderialuna" value={usuario} onChangeText={setUsuario} autoCapitalize="none" autoCorrect={false} />
+                <Campo etiqueta="Usuario de TikTok" placeholder="@tunegocio" value={usuario} onChangeText={setUsuario} autoCapitalize="none" autoCorrect={false} />
                 <Texto variante="detalle" color={colors.texto}>Al vincularlo se activa la pestaña Posición y se analizan datos públicos.</Texto>
                 <Boton titulo="Vincular TikTok" deshabilitado={ocupado || !usuario.trim()} onPress={() => ejecutar(async () => { await vincularTikTok(usuario); setUsuario(''); cerrar(); })} />
               </>

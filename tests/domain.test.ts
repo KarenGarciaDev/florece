@@ -18,7 +18,7 @@ import { Dinero } from '../src/core/domain/Dinero';
 import { PerfilBigFive } from '../src/core/domain/PerfilBigFive';
 import { analizarContenido, masIdeas } from '../src/core/domain/InteligenciaContenido';
 import { limpiarNumero } from '../src/core/domain/entradaNumerica';
-import { ejemplosDeCatalogo, esRubroDeServicios, etiquetaNegocio, TIPOS_NEGOCIO, UsuarioNegocio } from '../src/core/domain/UsuarioNegocio';
+import { EJEMPLOS, esRubroDeServicios, etiquetaNegocio, TIPOS_NEGOCIO, UsuarioNegocio } from '../src/core/domain/UsuarioNegocio';
 import { AsistenteFlorLocalAdapter } from '../src/infrastructure/ai/AsistenteFlorLocalAdapter';
 import { memoriaStore } from '../src/infrastructure/database/local/KeyValueStore';
 import { LocalExtraccionRepository, LocalMovimientoRepository, LocalNegocioRepository } from '../src/infrastructure/database/local/LocalRepositories';
@@ -403,9 +403,11 @@ test('cada rubro tiene sus ideas, sus ejemplos y más ideas en Flor', async () =
   });
   assert.equal(new Set(titulos).size, TIPOS_NEGOCIO.length);
   assert.match(analizarContenido(datos, { tipoNegocio: 'otro', tipoPersonalizado: 'Lavandería' }).ideas[0].titulo, /Lavandería/);
-  assert.equal(ejemplosDeCatalogo('belleza', null).servicio, 'Ej. Corte de cabello');
-  assert.equal(ejemplosDeCatalogo('cafeteria', null).producto, 'Ej. Croissant');
-  assert.equal(ejemplosDeCatalogo('ropa', null).producto, 'Ej. Camiseta básica');
+  assert.equal(EJEMPLOS.panaderia.gasto, 'Ej. Saco de harina y levadura');
+  assert.equal(EJEMPLOS.comida.proveedor, 'Ej. Tostadora de café');
+  assert.equal(EJEMPLOS.belleza.servicio, 'Ej. Corte de cabello o manicure');
+  assert.equal(EJEMPLOS.comercio.producto, 'Ej. Camiseta básica');
+  assert.equal(EJEMPLOS.otro.servicio, 'Ej. Servicio bajo pedido');
 
   const movimientos = new LocalMovimientoRepository(memoriaStore());
   const flor = new ConsultarAsistenteUseCase(

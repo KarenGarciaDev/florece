@@ -25,24 +25,41 @@ export function esRubroDeServicios(tipo: TipoNegocio, tipoPersonalizado: string 
   return tipo === 'belleza' || /servicio|peluquer|barber|sal[oó]n|spa\b|est[eé]tic|u[ñn]as|belleza/i.test(tipoPersonalizado ?? '');
 }
 
-interface EjemplosCatalogo { materiaPrima: string; producto: string; servicio: string }
-
-/** Ejemplos para los formularios de inventario, según el rubro. */
-export function ejemplosDeCatalogo(tipo: TipoNegocio, tipoPersonalizado: string | null): EjemplosCatalogo {
-  const belleza = { materiaPrima: 'Ej. Tinte', producto: 'Ej. Shampoo nutritivo', servicio: 'Ej. Corte de cabello' };
-  const horno = { materiaPrima: 'Ej. Harina', producto: 'Ej. Croissant', servicio: 'Ej. Desayuno a domicilio' };
-  const tienda = { materiaPrima: 'Ej. Tela o empaques', producto: 'Ej. Camiseta básica', servicio: 'Ej. Ajuste de prenda o envío' };
-  switch (tipo) {
-    case 'belleza': return belleza;
-    case 'panaderia': return horno;
-    case 'cafeteria': return { ...horno, materiaPrima: 'Ej. Café en grano' };
-    case 'comida': return { materiaPrima: 'Ej. Arroz', producto: 'Ej. Almuerzo del día', servicio: 'Ej. Catering para eventos' };
-    case 'ropa': case 'comercio': return tienda;
-    default: return esRubroDeServicios(tipo, tipoPersonalizado)
-      ? belleza
-      : { materiaPrima: 'Ej. Insumo principal', producto: 'Ej. Tu producto más vendido', servicio: 'Ej. Instalación o envío' };
-  }
+interface EjemplosFormulario {
+  negocio: string; materiaPrima: string; producto: string; servicio: string;
+  proveedor: string; insumo: string; gasto: string;
 }
+
+const HORNO = {
+  negocio: 'Ej. Panadería Luna', materiaPrima: 'Ej. Harina',
+  producto: 'Ej. Croissant de mantequilla', servicio: 'Ej. Pastel personalizado por encargo',
+  proveedor: 'Ej. Molinos del Valle (harina)', insumo: 'Ej. Harina', gasto: 'Ej. Saco de harina y levadura',
+};
+const COCINA = {
+  negocio: 'Ej. Café Sol', materiaPrima: 'Ej. Café en grano',
+  producto: 'Ej. Café molido 250g', servicio: 'Ej. Catering o entrega a domicilio',
+  proveedor: 'Ej. Tostadora de café', insumo: 'Ej. Café en grano', gasto: 'Ej. Leche, azúcar y vasos',
+};
+const BELLEZA = {
+  negocio: 'Ej. Salón Bella', materiaPrima: 'Ej. Tinte',
+  producto: 'Ej. Shampoo nutritivo o perfume', servicio: 'Ej. Corte de cabello o manicure',
+  proveedor: 'Ej. Distribuidora cosmética', insumo: 'Ej. Productos de belleza', gasto: 'Ej. Tintes y esmaltes',
+};
+const TIENDA = {
+  negocio: 'Ej. Moda Andina', materiaPrima: 'Ej. Tela o empaques',
+  producto: 'Ej. Camiseta básica', servicio: 'Ej. Ajuste de prenda o envío',
+  proveedor: 'Ej. Textilera / Mayorista', insumo: 'Ej. Telas o mercadería', gasto: 'Ej. Bolsas y etiquetas',
+};
+const NEUTRO = {
+  negocio: 'Ej. Mi negocio', materiaPrima: 'Ej. Insumo principal',
+  producto: 'Ej. Artículo principal', servicio: 'Ej. Servicio bajo pedido',
+  proveedor: 'Ej. Proveedor principal', insumo: 'Ej. Insumo principal', gasto: 'Ej. Compra de insumos',
+};
+
+/** Textos de ejemplo de los formularios según el rubro; nunca crean registros. */
+export const EJEMPLOS: Record<TipoNegocio, EjemplosFormulario> = {
+  panaderia: HORNO, cafeteria: COCINA, comida: COCINA, belleza: BELLEZA, ropa: TIENDA, comercio: TIENDA, otro: NEUTRO,
+};
 
 export interface DatosUsuarioNegocio {
   id: string;
