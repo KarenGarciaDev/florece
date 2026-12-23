@@ -36,11 +36,12 @@ export class RegistrarVentaUseCase {
       id: this.generarId(), concepto: producto.nombre, cantidad: dto.cantidad, total, fecha: new Date(),
     });
     // Primero el stock: si la venta no se guarda, se repone y puede reintentarse sin duplicar.
-    await this.movimientos.guardarInventario(negocioId, restante);
+    const llevaStock = !producto.esServicio;
+    if (llevaStock) await this.movimientos.guardarInventario(negocioId, restante);
     try {
       await this.movimientos.guardarVenta(negocioId, venta);
     } catch (e) {
-      await this.movimientos.guardarInventario(negocioId, producto).catch(() => undefined);
+      if (llevaStock) await this.movimientos.guardarInventario(negocioId, producto).catch(() => undefined);
       throw e;
     }
     await auditar(this.auditorias, negocioId);
@@ -56,6 +57,7 @@ export class RegistrarGastoUseCase {
   ) {}
 
   async ejecutar(negocioId: string, dto: GastoDTO): Promise<Gasto> {
+    Gasto.validarConcepto(dto.concepto);
     const gasto = Gasto.crear({
       id: this.generarId(), concepto: dto.concepto, total: Dinero.desdeTexto(dto.total), fecha: new Date(),
     });
@@ -87,25 +89,30 @@ export class GuardarInventarioUseCase {
     const previo = (await this.movimientos.listarInventario(negocioId)).find(
       (i) => i.categoria === dto.categoria && Inventario.claveNombre(i.nombre) === clave,
     );
-    const unidad = dto.unidad.trim();
+    const esServicio = dto.categoria === 'producto' && !!dto.esServicio;
+    if (previo && previo.esServicio !== esServicio) {
+      throw new Error(`${previo.nombre} ya está registrado como ${previo.esServicio ? 'servicio' : 'producto físico'}`);
+    }
+    const unidad = esServicio ? '' : dto.unidad.trim();
     if (previo && unidad && unidad.toLowerCase() !== previo.unidad.toLowerCase()) {
       throw new Error(`${previo.nombre} se registra en ${previo.unidad}: usa esa unidad o deja el campo vacío`);
     }
     let precio: Dinero | null = null;
     if (dto.categoria === 'producto') {
       precio = dto.precio?.trim() ? Dinero.desdeTexto(dto.precio) : previo?.precio ?? null;
-      if (!precio) throw new Error('Escribe el precio unitario del producto');
+      if (!precio) throw new Error(`Escribe el precio unitario del ${esServicio ? 'servicio' : 'producto'}`);
     }
     // Se valida lo ingresado antes de sumarlo: un ingreso nunca resta.
-    if (!Number.isFinite(dto.cantidad) || dto.cantidad < 0) throw new Error('Escribe la cantidad que ingresa');
+    if (!esServicio && (!Number.isFinite(dto.cantidad) || dto.cantidad < 0)) throw new Error('Escribe la cantidad que ingresa');
     const item = Inventario.crear({
       id: previo?.id ?? this.generarId(),
       nombre: previo?.nombre ?? dto.nombre,
       categoria: dto.categoria,
-      cantidad: Math.round(((previo?.cantidad ?? 0) + dto.cantidad) * 1000) / 1000,
+      cantidad: esServicio ? 0 : Math.round(((previo?.cantidad ?? 0) + dto.cantidad) * 1000) / 1000,
       unidad: previo?.unidad ?? unidad,
       minimo: dto.minimo ?? previo?.minimo ?? 0,
       precio,
+      esServicio,
       fechaActualizacion: new Date(),
     });
     await this.movimientos.guardarInventario(negocioId, item);

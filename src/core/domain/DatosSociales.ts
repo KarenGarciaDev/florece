@@ -13,6 +13,9 @@ export interface PublicacionSocial {
 
 export interface DatosSociales {
   readonly usuario: string;
+  /** Nombre y foto públicos; null o ausentes en capturas antiguas. */
+  readonly nombre?: string | null;
+  readonly avatarUrl?: string | null;
   readonly seguidores: number | null;
   readonly seguidos: number | null;
   readonly meGustaPerfil: number | null;

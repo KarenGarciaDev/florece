@@ -11,7 +11,7 @@ export interface AnalisisJson {
   fuente: string;
   capturado_el: string | null;
   perfil: {
-    usuario: string; seguidores: number | null; seguidos: number | null;
+    usuario: string; nombre?: string | null; avatar_url?: string | null; seguidores: number | null; seguidos: number | null;
     me_gusta: number | null; publicaciones: number | null;
   } | null;
   videos: {
@@ -37,6 +37,8 @@ export function mapearRespuesta(usuario: string, json: AnalisisJson): AnalisisRe
     bigFive: json.big_five ? PerfilBigFive.crear(json.big_five.puntajes) : null,
     datos: {
       usuario: json.perfil?.usuario ?? usuario,
+      nombre: json.perfil?.nombre ?? null,
+      avatarUrl: json.perfil?.avatar_url ?? null,
       seguidores: json.perfil?.seguidores ?? null,
       seguidos: json.perfil?.seguidos ?? null,
       meGustaPerfil: json.perfil?.me_gusta ?? null,

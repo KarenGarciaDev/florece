@@ -1,7 +1,7 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { ComponentRef, ReactNode, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ComponentRef, ReactNode, useEffect, useRef, useState } from 'react';
+import { Animated, Easing, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useEsAncho } from '../responsive';
 import { useTema } from '../theme/BusinessThemeProvider';
@@ -85,6 +85,40 @@ export function Barra({ etiqueta, proporcion, valor, color, apilada }: {
   );
 }
 
+/** Foto de perfil; si no hay o no carga, las iniciales. */
+export function Avatar({ url, nombre, tamano = 64 }: { url?: string | null; nombre: string; tamano?: number }) {
+  const tema = useTema();
+  const [fallida, setFallida] = useState<string | null>(null);
+  const forma = { width: tamano, height: tamano, borderRadius: tamano / 2 };
+  if (url && url !== fallida) {
+    return <Image source={{ uri: url }} style={forma} contentFit="cover" onError={() => setFallida(url)} accessibilityLabel={`Foto de perfil de ${nombre}`} />;
+  }
+  const iniciales = nombre.replace(/^@/, '').split(/[\s._]+/).filter(Boolean).slice(0, 2).map((p) => [...p][0].toUpperCase()).join('');
+  return (
+    <View style={[forma, styles.iniciales, { backgroundColor: tema.acento }]} accessible accessibilityLabel={`Perfil de ${nombre}`}>
+      <Texto variante="titulo" color={colors.blanco}>{iniciales || '?'}</Texto>
+    </View>
+  );
+}
+
+/** Barra animada para tareas sin porcentaje conocido. */
+export function BarraProgreso() {
+  const tema = useTema();
+  const [ancho, setAncho] = useState(0);
+  const [avance] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    const ciclo = Animated.loop(Animated.timing(avance, { toValue: 1, duration: 1400, easing: Easing.inOut(Easing.ease), useNativeDriver: false }));
+    ciclo.start();
+    return () => ciclo.stop();
+  }, [avance]);
+  const tramo = ancho * 0.4;
+  return (
+    <View accessibilityRole="progressbar" accessibilityLabel="Analizando" onLayout={(e) => setAncho(e.nativeEvent.layout.width)} style={styles.progreso}>
+      <Animated.View style={{ width: tramo, height: 9, borderRadius: radius.barra, backgroundColor: tema.acento, transform: [{ translateX: avance.interpolate({ inputRange: [0, 1], outputRange: [-tramo, ancho] }) }] }} />
+    </View>
+  );
+}
+
 /** Una tarjeta por página, deslizable; los puntos indican y cambian la página. */
 export function Carrusel({ children }: { children: ReactNode[] }) {
   const tema = useTema();
@@ -143,6 +177,8 @@ export function Hoja({ visible, titulo, onCerrar, children }: {
 }
 
 const styles = StyleSheet.create({
+  iniciales: { alignItems: 'center', justifyContent: 'center' },
+  progreso: { height: 9, overflow: 'hidden', backgroundColor: colors.pista, borderRadius: radius.barra },
   puntos: { flexDirection: 'row', justifyContent: 'center' },
   zonaPunto: { minWidth: 32, height: TOUCH_MIN, alignItems: 'center', justifyContent: 'center' },
   punto: { width: 10, height: 10, borderRadius: 5 },

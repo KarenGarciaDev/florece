@@ -15,6 +15,7 @@ export class RegistrarNegocioUseCase {
   ) {}
 
   async ejecutar(dto: RegistroNegocioDTO): Promise<UsuarioNegocio> {
+    if (dto.tipoNegocio === 'otro' && !dto.tipoPersonalizado?.trim()) throw new Error('Escribe cuál es tu tipo de negocio');
     const negocio = UsuarioNegocio.crear({ ...dto, id: this.generarId() });
     await this.negocios.guardar(negocio);
     await this.negocios.activar(negocio.id);

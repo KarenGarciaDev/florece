@@ -3,10 +3,13 @@ import { PerfilBigFive } from '../domain/PerfilBigFive';
 import { UsuarioNegocio } from '../domain/UsuarioNegocio';
 import { AnalizarPerfilTikTokUseCase } from './use-cases/PerfilUseCases';
 
+/** Único aviso de fallo que se muestra; el detalle técnico queda en la consola. */
+export const MENSAJE_FALLO = 'No pudimos completar el análisis en este momento, lo intentaremos más tarde.';
+
 export type EstadoAnalisis =
   | { fase: 'en_curso' }
-  | { fase: 'terminado'; mensaje: string; bigFive: PerfilBigFive | null; extraccion: Extraccion | null }
-  | { fase: 'fallido'; mensaje: string };
+  | { fase: 'terminado'; bigFive: PerfilBigFive | null; extraccion: Extraccion }
+  | { fase: 'fallido' };
 
 /** Ejecuta el análisis sin que nadie lo espere y avisa a quien esté suscrito. */
 export class AnalisisEnSegundoPlano {
@@ -33,8 +36,11 @@ export class AnalisisEnSegundoPlano {
     if (!this.disponible || !negocio.perfilTikTok || this.estado(negocio.id)?.fase === 'en_curso') return;
     this.cambiar(negocio.id, { fase: 'en_curso' });
     this.analizar.ejecutar(negocio).then(
-      (r) => this.cambiar(negocio.id, { fase: 'terminado', ...r }),
-      (e: Error) => this.cambiar(negocio.id, { fase: 'fallido', mensaje: e.message }),
+      ({ bigFive, extraccion }) => this.cambiar(negocio.id, extraccion ? { fase: 'terminado', bigFive, extraccion } : { fase: 'fallido' }),
+      (e: Error) => {
+        console.warn('Análisis de TikTok:', e.message);
+        this.cambiar(negocio.id, { fase: 'fallido' });
+      },
     );
   }
 

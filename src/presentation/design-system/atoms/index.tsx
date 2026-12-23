@@ -1,5 +1,6 @@
 import { ReactNode } from 'react';
 import { Pressable, StyleProp, StyleSheet, Text, TextInput, TextInputProps, TextStyle, View, ViewStyle } from 'react-native';
+import { limpiarNumero } from '../../../core/domain/entradaNumerica';
 import { escalar, useAccesibilidad } from '../theme/AccessibilityProvider';
 import { useTema } from '../theme/BusinessThemeProvider';
 import { colors, radius, spacing, TOUCH_MIN, typography } from '../tokens';
@@ -30,16 +31,29 @@ export function Boton({ titulo, onPress, variante = 'primario', deshabilitado, s
   );
 }
 
-export function Campo({ etiqueta, sinEtiqueta, style, ...props }: TextInputProps & {
+const NUMERICOS = {
+  dinero: { decimales: 2, teclado: 'decimal-pad' },
+  cantidad: { decimales: 3, teclado: 'decimal-pad' },
+  entero: { decimales: 0, teclado: 'number-pad' },
+} as const;
+
+export function Campo({ etiqueta, sinEtiqueta, numerico, style, onChangeText, ...props }: TextInputProps & {
   etiqueta: string;
   /** Cuando la pantalla ya muestra la pregunta encima. */
   sinEtiqueta?: boolean;
+  /** Impide escribir o pegar letras, también en la web. */
+  numerico?: keyof typeof NUMERICOS;
 }) {
   const { escala } = useAccesibilidad();
+  const regla = numerico ? NUMERICOS[numerico] : null;
   return (
     <View style={{ gap: spacing.xxs }}>
       {!sinEtiqueta && <Texto>{etiqueta}</Texto>}
-      <TextInput accessibilityLabel={etiqueta} placeholderTextColor="#766c77" style={escalar(StyleSheet.flatten([styles.campo, style]), escala)} {...props} />
+      <TextInput accessibilityLabel={etiqueta} placeholderTextColor="#766c77" style={escalar(StyleSheet.flatten([styles.campo, style]), escala)}
+        keyboardType={regla?.teclado}
+        {...props}
+        onChangeText={regla && onChangeText ? (texto) => onChangeText(limpiarNumero(texto, regla.decimales)) : onChangeText}
+      />
     </View>
   );
 }

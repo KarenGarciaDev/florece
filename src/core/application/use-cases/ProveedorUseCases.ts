@@ -8,10 +8,12 @@ export class GuardarProveedorUseCase {
   constructor(private readonly proveedores: ProveedorRepository, private readonly generarId: GenerarId) {}
 
   async ejecutar(negocioId: string, dto: ProveedorDTO): Promise<Proveedor> {
+    const monto = dto.montoPagar?.trim() ? Dinero.desdeTexto(dto.montoPagar) : null;
+    if (monto && monto.centavos <= 0) throw new Error('El monto a pagar debe ser mayor que cero (o déjalo vacío)');
     const proveedor = Proveedor.crear({
       ...dto,
       id: dto.id ?? this.generarId(),
-      montoPagar: dto.montoPagar?.trim() ? Dinero.desdeTexto(dto.montoPagar) : Dinero.cero(),
+      montoPagar: monto ?? Dinero.cero(),
     });
     await this.proveedores.guardar(negocioId, proveedor);
     return proveedor;

@@ -1,4 +1,4 @@
-import { UsuarioNegocio } from '../../domain/UsuarioNegocio';
+import { etiquetaNegocio, UsuarioNegocio } from '../../domain/UsuarioNegocio';
 import { ProveedorRepository } from '../../ports/ProveedorRepository';
 import { AsistenteIAPort } from '../../ports/AsistenteIAPort';
 import { ObtenerPanelUseCase } from './ObtenerPanelUseCase';
@@ -21,6 +21,7 @@ export class ConsultarAsistenteUseCase {
     return this.asistente.responder(pregunta.trim(), {
       nombreNegocio: negocio.nombre,
       tipoNegocio: negocio.tipoNegocio,
+      rubro: etiquetaNegocio(negocio),
       ventasHoy: panel.totalVentas.formatear(),
       gastosHoy: panel.totalGastos.formatear(),
       gananciaHoy: panel.ganancia.formatear(),

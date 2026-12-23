@@ -19,11 +19,11 @@ from threading import Lock
 from uuid import UUID
 
 from modules.data_collection.application.ports.analysis_repository import BusinessNotAllowed, PersistenceError
-from modules.data_collection.application.use_cases.analyze_tiktok_profile import AnalyzeTikTokProfile
+from modules.data_collection.application.use_cases.analyze_tiktok_profile import FAILURE_MESSAGE, AnalyzeTikTokProfile
 from modules.data_collection.infrastructure.adapters.csv_fallback import CsvFallback
 from modules.data_collection.infrastructure.adapters.supabase_repository import SupabaseAnalysisRepository
 from modules.data_collection.infrastructure.adapters.tiktok_provider import TikTokProvider
-from modules.data_collection.infrastructure.adapters.tiktok_source import extract_tiktok
+from modules.data_collection.infrastructure.adapters.tiktok_http import extract_public_first
 
 SERVICE = Path(__file__).resolve().parents[1]
 logger = logging.getLogger(__name__)
@@ -97,8 +97,6 @@ def make_handler(use_case, token, repository_for, require_session=False, origin=
             try:
                 repository = repository_for(session)
                 result = use_case.execute(negocio_id, username, limit, repository)
-                if not result["persistido"] and repository is None:
-                    result["mensaje"] += " Se guarda solo en el teléfono."
                 self.reply(200, result)
             except BusinessNotAllowed as error:
                 self.fail(403, str(error))
@@ -106,7 +104,7 @@ def make_handler(use_case, token, repository_for, require_session=False, origin=
                 self.fail(502, str(error))
             except Exception:
                 logger.exception("Error inesperado")
-                self.fail(500, "Error interno del scraper. Revisa la terminal del servidor.")
+                self.fail(500, FAILURE_MESSAGE)
             finally:
                 busy.release()
 
@@ -135,7 +133,7 @@ def main():
         return None
 
     logging.basicConfig(level=logging.INFO)
-    live = None if args.solo_respaldo else TikTokProvider(partial(extract_tiktok, interactive=args.manual))
+    live = None if args.solo_respaldo else TikTokProvider(partial(extract_public_first, interactive=args.manual))
     use_case = AnalyzeTikTokProfile(live, CsvFallback(args.respaldo))
     host = "0.0.0.0" if args.lan else "127.0.0.1"
     handler = make_handler(use_case, token, repository_for,

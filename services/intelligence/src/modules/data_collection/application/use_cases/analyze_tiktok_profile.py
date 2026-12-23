@@ -12,15 +12,10 @@ from ...domain.social_profile import CollectionResult
 
 logger = logging.getLogger(__name__)
 
-LIVE_FAILURES = {
-    "missing_playwright": "Falta Playwright en el servidor.",
-    "rate_limited": "TikTok limitó las solicitudes. Intenta más tarde.",
-    "access_denied": "TikTok denegó el acceso.",
-    "authentication_required": "TikTok pidió iniciar sesión.",
-    "verification_required": "TikTok pidió una verificación (CAPTCHA).",
-    "collection_failed": "No se pudo consultar TikTok (red, bloqueo o falta Google Chrome).",
-    "unavailable": "El perfil no está disponible o es privado.",
-}
+# Únicos textos que llegan al usuario: el motivo técnico queda en `motivo` y en los logs.
+FAILURE_MESSAGE = "No pudimos completar el análisis en este momento, lo intentaremos más tarde."
+SUCCESS_MESSAGE = "Tu análisis está actualizado."
+FEW_TEXTS_MESSAGE = "Necesitamos al menos 3 videos con descripción para estimar tu perfil."
 
 
 class AnalyzeTikTokProfile:
@@ -46,10 +41,8 @@ class AnalyzeTikTokProfile:
         except Exception:
             logger.exception("Fallo de la extracción en vivo")
             return None, "collection_failed"
-        usable = result.profile is not None and (
-            result.publications or result.status == "completed"
-        )
-        if usable:
+        # Con el perfil basta para mostrar avatar y contadores.
+        if result.profile is not None:
             return result, result.interruption_reason
         if result.status == "verification_required" or result.verification_pending:
             return None, "verification_required"
@@ -87,7 +80,7 @@ class AnalyzeTikTokProfile:
             "verification_required" if reason == "verification_required" else "unavailable"
         )
 
-        message = self._message(result, mode, reason, scores)
+        message = self._message(result, scores)
         videos = [
             {
                 "video_id": p.publication_id,
@@ -115,6 +108,8 @@ class AnalyzeTikTokProfile:
             "capturado_el": result.collected_at.isoformat() if result else None,
             "perfil": {
                 "usuario": username,
+                "nombre": profile.display_name,
+                "avatar_url": profile.avatar_url,
                 "seguidores": profile.followers,
                 "seguidos": profile.following,
                 "me_gusta": profile.profile_likes,
@@ -150,21 +145,11 @@ class AnalyzeTikTokProfile:
                 repository.save(record)
                 response["persistido"] = True
             except PersistenceError as error:
-                response["mensaje"] += f" No se guardó en la base de datos: {error}"
+                logger.warning("No se guardó en la base de datos: %s", error)
         return response
 
     @staticmethod
-    def _message(result, mode, reason, scores):
-        failure = LIVE_FAILURES.get(reason, "")
+    def _message(result, scores):
         if result is None:
-            return f"{failure} No hay una captura de respaldo para este usuario.".strip()
-        parts = []
-        if mode == "respaldo_csv":
-            parts.append(f"{failure} Se muestra una captura guardada el {result.collected_at:%d/%m/%Y}.".strip())
-        elif result.status != "completed":
-            parts.append(f"Extracción parcial. {failure}".strip())
-        else:
-            parts.append("Datos obtenidos de TikTok.")
-        if not scores:
-            parts.append("Faltan publicaciones con texto para estimar el Big Five.")
-        return " ".join(parts)
+            return FAILURE_MESSAGE
+        return SUCCESS_MESSAGE if scores else f"{SUCCESS_MESSAGE} {FEW_TEXTS_MESSAGE}"

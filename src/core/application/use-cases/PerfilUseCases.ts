@@ -19,15 +19,15 @@ export class AnalizarPerfilTikTokUseCase {
 
   async ejecutar(negocio: UsuarioNegocio) {
     if (!negocio.perfilTikTok) throw new Error('No registraste un usuario de TikTok');
-    const { datos, bigFive, modo, mensaje, persistido } = await this.scraper.analizar(negocio.id, negocio.perfilTikTok, 10);
-    if (modo === 'ninguno') return { mensaje, bigFive: null, extraccion: null };
+    const { datos, bigFive, modo, persistido } = await this.scraper.analizar(negocio.id, negocio.perfilTikTok, 10);
+    // Sin perfil (privado o inaccesible) no hay nada que guardar ni mostrar.
+    if (modo === 'ninguno') return { bigFive: null, extraccion: null };
 
     const extraccion: Extraccion = { datos, modo, analizadoEl: new Date() };
     // Si el servidor guardó, su perfil manda; si no, lo calcula y guarda la app.
     const calculado = persistido ? bigFive : this.analizador.analizar(datos);
     // Un resultado insuficiente no reemplaza un perfil ya existente.
     const perfil = calculado && calculado.origen !== 'pendiente' ? calculado : null;
-    let aviso = mensaje;
     try {
       await this.extracciones.guardar(negocio.id, extraccion, persistido);
       if (perfil && !persistido) {
@@ -36,9 +36,9 @@ export class AnalizarPerfilTikTokUseCase {
         if (actual) await this.negocios.guardar(actual.conBigFive(perfil));
       }
     } catch (e) {
-      aviso += ` No se pudo guardar: ${(e as Error).message}`;
+      console.warn('No se pudo guardar el análisis:', (e as Error).message);
     }
-    return { mensaje: aviso, bigFive: perfil, extraccion };
+    return { bigFive: perfil, extraccion };
   }
 }
 

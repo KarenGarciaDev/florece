@@ -8,7 +8,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from modules.data_collection.application.ports.analysis_repository import BusinessNotAllowed, PersistenceError
-from modules.data_collection.application.use_cases.analyze_tiktok_profile import AnalyzeTikTokProfile
+from modules.data_collection.application.use_cases.analyze_tiktok_profile import FAILURE_MESSAGE, AnalyzeTikTokProfile
 from modules.data_collection.domain.big_five import estimate_big_five
 from modules.data_collection.infrastructure.adapters.supabase_repository import SupabaseAnalysisRepository
 from modules.data_collection.infrastructure.adapters.tiktok_mapper import map_tiktok_result
@@ -66,20 +66,19 @@ class TestAnalyze(unittest.TestCase):
         use_case = AnalyzeTikTokProfile(Live(error=ImportError()), lambda u, n: capture(TEXTS))
         response = use_case.execute(NEGOCIO, "luna")
         self.assertEqual(response["modo"], "respaldo_csv")
-        self.assertIn("Playwright", response["mensaje"])
-        self.assertIn("19/12/2026", response["mensaje"])
+        self.assertEqual(response["mensaje"], "Tu análisis está actualizado.")
 
     def test_failure_without_fallback_invents_nothing(self):
         repository = Memory()
         response = AnalyzeTikTokProfile(Live(error=OSError())).execute(NEGOCIO, "luna", 10, repository)
         self.assertEqual((response["estado"], response["videos"], response["big_five"]), ("unavailable", [], None))
-        self.assertIn("No hay una captura", response["mensaje"])
+        self.assertEqual(response["mensaje"], FAILURE_MESSAGE)
         self.assertEqual(repository.saved[0]["modo"], "ninguno")
 
     def test_database_failure_keeps_result(self):
         response = AnalyzeTikTokProfile(Live(capture(TEXTS))).execute(NEGOCIO, "luna", 10, Memory(fail=True))
         self.assertFalse(response["persistido"])
-        self.assertIn("No se guardó", response["mensaje"])
+        self.assertNotIn("sin conexión", response["mensaje"])
 
     def test_owner_is_checked_before_scraping(self):
         with self.assertRaises(BusinessNotAllowed):

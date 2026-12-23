@@ -17,12 +17,13 @@ export interface NegocioRow {
   accepted_terms: boolean;
   tiktok_username: string | null;
   big_five: { origen: OrigenPerfil; puntajes: Puntajes | null } | null;
+  tipo_negocio_otro?: string | null;
 }
 export interface VentaRow { id: string; negocio_id: string; concepto: string; cantidad: number; total_cents: number; created_at: string }
 export interface GastoRow { id: string; negocio_id: string; concepto: string; total_cents: number; created_at: string }
 export interface InventarioRow {
   id: string; negocio_id: string; nombre: string; categoria: string;
-  cantidad: number; unidad: string; minimo: number; precio_cents?: number | null; updated_at?: string;
+  cantidad: number; unidad: string; minimo: number; precio_cents?: number | null; updated_at?: string; es_servicio?: boolean;
 }
 
 export const NegocioMapper = {
@@ -33,6 +34,7 @@ export const NegocioMapper = {
       tipoNegocio: r.business_type as TipoNegocio,
       aceptoTerminos: r.accepted_terms,
       perfilTikTok: r.tiktok_username,
+      tipoPersonalizado: r.tipo_negocio_otro,
       bigFive: r.big_five ? PerfilBigFive.reconstruir(r.big_five.origen, r.big_five.puntajes) : undefined,
     }),
   toPersistence: (n: UsuarioNegocio): NegocioRow => ({
@@ -42,6 +44,8 @@ export const NegocioMapper = {
     accepted_terms: n.aceptoTerminos,
     tiktok_username: n.perfilTikTok,
     big_five: { origen: n.bigFive.origen, puntajes: n.bigFive.puntajes },
+    // Solo cuando aplica: así el resto sigue guardando aunque falte la migración 004.
+    ...(n.tipoPersonalizado ? { tipo_negocio_otro: n.tipoPersonalizado } : {}),
   }),
 };
 
@@ -68,10 +72,12 @@ export const InventarioMapper = {
       cantidad: Number(r.cantidad), unidad: r.unidad, minimo: Number(r.minimo),
       precio: r.precio_cents == null ? null : Dinero.deCentavos(Number(r.precio_cents)),
       fechaActualizacion: r.updated_at ? new Date(r.updated_at) : null,
+      esServicio: r.es_servicio ?? false,
     }),
   toPersistence: (negocioId: string, i: Inventario): InventarioRow => ({
     id: i.id, negocio_id: negocioId, nombre: i.nombre, categoria: i.categoria, cantidad: i.cantidad, unidad: i.unidad, minimo: i.minimo, precio_cents: i.precio?.centavos ?? null,
     ...(i.fechaActualizacion ? { updated_at: i.fechaActualizacion.toISOString() } : {}),
+    ...(i.esServicio ? { es_servicio: true } : {}),
   }),
 };
 
@@ -99,6 +105,7 @@ export interface VideoRow {
 export interface ExtraccionRow {
   username: string; estado: string; modo: string; fuente: string; seguidores: number | null; seguidos: number | null;
   me_gusta_perfil: number | null; publicaciones_totales: number | null; capturado_el: string | null; created_at: string;
+  nombre_mostrado?: string | null; avatar_url?: string | null;
 }
 
 export const ExtraccionMapper = {
@@ -107,6 +114,8 @@ export const ExtraccionMapper = {
     analizadoEl: new Date(r.created_at),
     datos: {
       usuario: r.username,
+      nombre: r.nombre_mostrado ?? null,
+      avatarUrl: r.avatar_url ?? null,
       seguidores: r.seguidores,
       seguidos: r.seguidos,
       meGustaPerfil: r.me_gusta_perfil,
@@ -133,6 +142,7 @@ export const ExtraccionMapper = {
     big_five: null, // la app guarda el perfil en `negocios`
     datos_crudos: {},
     perfil: {
+      nombre: datos.nombre ?? null, avatar_url: datos.avatarUrl ?? null,
       seguidores: datos.seguidores, seguidos: datos.seguidos,
       me_gusta: datos.meGustaPerfil, publicaciones: datos.totalPublicaciones,
     },

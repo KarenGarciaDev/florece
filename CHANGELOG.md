@@ -1,6 +1,16 @@
 # Changelog
 ## [Sin publicar]
 ### Added
+- Servicios en el catálogo, sin stock ni alertas (migración 004).
+- Foto y nombre de TikTok, barra de progreso y tabla `perfiles_big_five` (migración 005).
+- Extracción por petición HTTP a la vista pública de TikTok; el navegador queda como segundo intento.
+- Nombre del rubro al elegir «Otro».
+
+### Fixed
+- Los campos numéricos ya no admiten letras y los gastos exigen un concepto descriptivo.
+- Posicionamiento ya no muestra mensajes técnicos.
+
+### Added
 - Diseño adaptable a tablet y escritorio, banner de notificaciones y carrusel en Inicio.
 - Día de visita y monto a pagar en proveedores (migración 003).
 - Cambio entre negocios guardados y vinculación de TikTok desde Configuración.

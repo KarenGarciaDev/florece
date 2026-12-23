@@ -24,7 +24,7 @@ export class SincronizarAuditoriasUseCase {
     const valores: Record<FuenteAuditoria, number[]> = {
       ventas: ventas.map((v) => v.total.centavos),
       gastos: gastos.map((g) => g.total.centavos),
-      inventario: inventario.map((i) => i.cantidad),
+      inventario: inventario.filter((i) => !i.esServicio).map((i) => i.cantidad),
     };
     const resultados: ResultadoBenford[] = [];
     for (const fuente of Object.keys(valores) as FuenteAuditoria[]) {

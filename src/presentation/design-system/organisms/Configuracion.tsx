@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import { useAccion } from '../../hooks/useAccion';
 import { useNegocio } from '../../hooks/useNegocio';
-import { ETIQUETAS_NEGOCIO } from '../../../core/domain/UsuarioNegocio';
+import { etiquetaNegocio } from '../../../core/domain/UsuarioNegocio';
 import { Boton, Campo, Texto } from '../atoms';
 import { BotonIcono, Hoja } from '../molecules';
 import { ESCALAS, useAccesibilidad } from '../theme/AccessibilityProvider';
@@ -68,7 +68,7 @@ export function Configuracion() {
                 >
                   <MaterialIcons name={activo ? 'radio-button-checked' : 'radio-button-unchecked'} size={24} color={tema.acento} />
                   <Texto variante="accion" style={{ flex: 1 }}>{n.nombre}</Texto>
-                  <Texto variante="detalle" color={colors.texto}>{ETIQUETAS_NEGOCIO[n.tipoNegocio]}</Texto>
+                  <Texto variante="detalle" color={colors.texto}>{etiquetaNegocio(n)}</Texto>
                 </Pressable>
               );
             })}

@@ -6,7 +6,7 @@ import { Boton, Campo, Texto } from '../atoms';
 import { useTema } from '../theme/BusinessThemeProvider';
 import { colors, radius, spacing, TOUCH_MIN } from '../tokens';
 
-/** Elegir producto y cantidad; el total se calcula solo. */
+/** Elegir producto o servicio y cantidad; el total se calcula solo. */
 export function FormularioVenta({ productos, ocupado, onGuardar, onIrAInventario }: {
   productos: readonly Inventario[];
   ocupado: boolean;
@@ -21,7 +21,7 @@ export function FormularioVenta({ productos, ocupado, onGuardar, onIrAInventario
     return (
       <>
         <Texto variante="cuerpo">
-          Aún no tienes productos registrados. Agrega tus productos en Inventario para empezar a vender
+          Aún no tienes productos ni servicios registrados. Agrégalos en Inventario para empezar a vender
         </Texto>
         <Boton titulo="Ir a Inventario" onPress={onIrAInventario} />
       </>
@@ -32,17 +32,17 @@ export function FormularioVenta({ productos, ocupado, onGuardar, onIrAInventario
   const cantidad = /^\d+$/.test(texto) ? Number(texto) : 0;
   const error = !producto ? null
     : cantidad < 1 ? 'Escribe una cantidad entera mayor que cero.'
-      : cantidad > producto.disponible ? `Solo hay ${producto.disponible} disponibles.`
+      : !producto.esServicio && cantidad > producto.disponible ? `Solo hay ${producto.disponible} disponibles.`
         : null;
   const total = producto?.precio && !error ? producto.precio.multiplicar(cantidad) : null;
-  const hayNoVendibles = productos.some((p) => !p.precio || p.disponible < 1);
+  const hayNoVendibles = productos.some((p) => !p.precio || (!p.esServicio && p.disponible < 1));
 
   return (
     <>
-      <Texto variante="accion">Producto</Texto>
+      <Texto variante="accion">Producto o servicio</Texto>
       {productos.map((p) => {
         const activo = p.id === productoId;
-        const vendible = !!p.precio && p.disponible >= 1;
+        const vendible = !!p.precio && (p.esServicio || p.disponible >= 1);
         return (
           <Pressable
             key={p.id}
@@ -56,7 +56,7 @@ export function FormularioVenta({ productos, ocupado, onGuardar, onIrAInventario
             <View style={{ flex: 1 }}>
               <Texto variante="accion">{p.nombre}</Texto>
               <Texto variante="detalle" color={colors.texto}>
-                {p.precio ? `${p.precio.formatear()} c/u` : 'Sin precio'} · Stock: {p.disponible}
+                {p.precio ? `${p.precio.formatear()} c/u` : 'Sin precio'} · {p.esServicio ? 'Servicio' : `Stock: ${p.disponible}`}
               </Texto>
             </View>
           </Pressable>
@@ -64,11 +64,11 @@ export function FormularioVenta({ productos, ocupado, onGuardar, onIrAInventario
       })}
       {hayNoVendibles && <Boton variante="texto" titulo="Completar precio o stock en Inventario" onPress={onIrAInventario} />}
       <Texto variante="accion">Cantidad</Texto>
-      <Campo etiqueta="Cantidad" placeholder="Cantidad" value={texto} onChangeText={setTexto} keyboardType="number-pad" />
+      <Campo etiqueta="Cantidad" placeholder="Cantidad" value={texto} onChangeText={setTexto} numerico="entero" />
       {error && <Texto color={colors.rosa}>{error}</Texto>}
       <View style={[styles.resumen, { backgroundColor: tema.suave }]} accessibilityLiveRegion="polite">
         <Texto color={colors.texto}>
-          {producto?.precio && total ? `${cantidad} × ${producto.precio.formatear()}` : 'Elige un producto y una cantidad'}
+          {producto?.precio && total ? `${cantidad} × ${producto.precio.formatear()}` : 'Elige qué vendiste y la cantidad'}
         </Texto>
         <Texto variante="dato" color={tema.acento}>Total: {total?.formatear() ?? '—'}</Texto>
       </View>

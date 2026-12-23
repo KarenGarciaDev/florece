@@ -5,6 +5,8 @@ import { TipoNegocio } from '../domain/UsuarioNegocio';
 export interface ContextoAsistente {
   readonly nombreNegocio: string;
   readonly tipoNegocio: TipoNegocio;
+  /** Nombre del rubro tal como lo ve el usuario. */
+  readonly rubro: string;
   readonly ventasHoy: string;
   readonly gastosHoy: string;
   readonly gananciaHoy: string;

@@ -16,7 +16,8 @@ import { AnalizadorBigFiveService } from '../src/core/domain/AnalizadorBigFiveSe
 import { AuditorBenfordService } from '../src/core/domain/AuditorBenfordService';
 import { Dinero } from '../src/core/domain/Dinero';
 import { PerfilBigFive } from '../src/core/domain/PerfilBigFive';
-import { UsuarioNegocio } from '../src/core/domain/UsuarioNegocio';
+import { limpiarNumero } from '../src/core/domain/entradaNumerica';
+import { esRubroDeServicios, etiquetaNegocio, UsuarioNegocio } from '../src/core/domain/UsuarioNegocio';
 import { AsistenteFlorLocalAdapter } from '../src/infrastructure/ai/AsistenteFlorLocalAdapter';
 import { memoriaStore } from '../src/infrastructure/database/local/KeyValueStore';
 import { LocalExtraccionRepository, LocalMovimientoRepository, LocalNegocioRepository } from '../src/infrastructure/database/local/LocalRepositories';
@@ -311,4 +312,54 @@ test('un negocio guardado por la versión anterior sigue apareciendo', async () 
   const negocios = new LocalNegocioRepository(store);
   assert.equal((await negocios.obtener())?.id, 'viejo');
   assert.equal((await negocios.listar()).length, 1);
+});
+
+test('los servicios se venden sin stock y no generan alertas', async () => {
+  const movimientos = new LocalMovimientoRepository(memoriaStore());
+  const inventario = new GuardarInventarioUseCase(movimientos, generarUuid);
+  const corte = await inventario.ejecutar('1', { nombre: 'Corte', categoria: 'producto', cantidad: NaN, unidad: '', precio: '5', esServicio: true });
+  await new RegistrarVentaUseCase(movimientos, generarUuid).ejecutar('1', { productoId: corte.id, cantidad: 3 });
+  const panel = await new ObtenerPanelUseCase(movimientos, new AuditorBenfordService()).ejecutar('1', 'hoy');
+  assert.deepEqual([panel.totalVentas.centavos, panel.inventario[0].esServicio, panel.alertas.length], [1500, true, 0]);
+  assert.equal(panel.auditorias.find((a) => a.fuente === 'inventario')?.muestra, 0);
+  await assert.rejects(inventario.ejecutar('1', { nombre: 'corte', categoria: 'producto', cantidad: 1, unidad: '', precio: '5' }), /servicio/);
+});
+
+test('entradas numéricas, concepto del gasto y montos mayores que cero', async () => {
+  assert.equal(limpiarNumero('a1b2,5x9', 2), '12,59');
+  assert.equal(limpiarNumero('-3.4.5', 2), '3.45');
+  assert.equal(limpiarNumero('12,5', 0), '12');
+  const movimientos = new LocalMovimientoRepository(memoriaStore());
+  const gasto = new RegistrarGastoUseCase(movimientos, generarUuid);
+  await assert.rejects(gasto.ejecutar('1', { concepto: 'a1 2', total: '5' }), /3 letras/);
+  await assert.rejects(gasto.ejecutar('1', { concepto: 'Luz', total: '0,00' }), /mayor que cero/);
+  await assert.rejects(
+    new GuardarProveedorUseCase(movimientos, generarUuid).ejecutar('1', { nombre: 'M', insumo: 'x', telefono: '', notas: '', montoPagar: '0' }),
+    /mayor que cero/,
+  );
+});
+
+test('«Otro» exige el nombre del rubro y lo conserva', async () => {
+  const negocios = new LocalNegocioRepository(memoriaStore());
+  const registrar = new RegistrarNegocioUseCase(negocios, generarUuid);
+  await assert.rejects(registrar.ejecutar({ ...base, tipoNegocio: 'otro', tipoPersonalizado: ' ' }), /tipo de negocio/);
+  await registrar.ejecutar({ ...base, tipoNegocio: 'otro', tipoPersonalizado: 'Peluquería canina' });
+  const guardado = (await negocios.obtener())!;
+  assert.equal(etiquetaNegocio(guardado), 'Peluquería canina');
+  assert.ok(esRubroDeServicios(guardado.tipoNegocio, guardado.tipoPersonalizado));
+});
+
+test('un perfil inaccesible termina como fallo sin guardar nada', async () => {
+  const store = memoriaStore();
+  const analisis = new AnalisisEnSegundoPlano(new AnalizarPerfilTikTokUseCase(
+    { disponible: true, analizar: async () => ({ ...mapearRespuesta('luna', json([])), modo: 'ninguno' as const }) },
+    new LocalNegocioRepository(store), new LocalExtraccionRepository(store), new AnalizadorBigFiveService(),
+  ));
+  const negocio = UsuarioNegocio.crear({ ...base, perfilTikTok: 'luna' });
+  const fin = new Promise<void>((resolve) => analisis.suscribir(() => {
+    if (analisis.estado(negocio.id)?.fase !== 'en_curso') resolve();
+  }));
+  analisis.iniciar(negocio);
+  await fin;
+  assert.equal(analisis.estado(negocio.id)?.fase, 'fallido');
 });

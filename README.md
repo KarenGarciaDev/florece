@@ -151,6 +151,8 @@ Sin archivo `.env` la app funciona completa (salvo el análisis de TikTok) y gua
    1. `supabase/migrations/001_initial_schema.sql`
    2. `supabase/migrations/002_precio_inventario.sql`
    3. `supabase/migrations/003_mejoras_inventario_proveedores.sql`
+   4. `supabase/migrations/004_servicios_catalogo.sql`
+   5. `supabase/migrations/005_perfil_tiktok.sql`
 3. En **Authentication**, activa **Anonymous sign-ins**.
 4. Crea el archivo de entorno:
 

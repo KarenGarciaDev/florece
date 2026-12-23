@@ -1,7 +1,7 @@
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { PerfilBigFive, Rasgo, RASGOS } from '../../core/domain/PerfilBigFive';
 import { Boton, Tarjeta, Texto } from '../design-system/atoms';
-import { Barra } from '../design-system/molecules';
+import { Avatar, Barra, BarraProgreso } from '../design-system/molecules';
 import { Pantalla } from '../design-system/organisms/Pantalla';
 import { useTema } from '../design-system/theme/BusinessThemeProvider';
 import { useEsAncho } from '../design-system/responsive';
@@ -35,7 +35,10 @@ export function PosicionScreen() {
   const { negocio, extraccion, mensaje, disponible, analizando, analizar } = usePosicionamiento();
   const datos = extraccion?.datos;
   const sumar = (clave: 'vistas' | 'meGusta' | 'comentarios') =>
-    datos?.publicaciones.reduce((s, p) => s + (p[clave] ?? 0), 0);
+    // Sin ningún valor conocido se muestra «—», no un cero inventado.
+    datos?.publicaciones.some((p) => p[clave] !== null)
+      ? datos.publicaciones.reduce((s, p) => s + (p[clave] ?? 0), 0)
+      : '—';
   const metricas = datos ? [
     ['Seguidores', datos.seguidores ?? '—', colors.lavanda],
     ['Visualizaciones', sumar('vistas'), colors.suaveNaranja],
@@ -47,19 +50,25 @@ export function PosicionScreen() {
 
   return (
     <Pantalla saludo={negocio.nombre} titulo="Posicionamiento">
-      <Texto variante="detalle" color={colors.texto}>
-        {negocio.perfilTikTok ? `@${negocio.perfilTikTok} · TikTok` : 'No registraste TikTok; el resto de la app funciona igual.'}
-      </Texto>
-      {negocio.perfilTikTok && !disponible && (
-        <Texto color={colors.rosa}>Scraper no configurado. Define EXPO_PUBLIC_SCRAPER_URL y reinicia Expo.</Texto>
+      {negocio.perfilTikTok ? (
+        <Tarjeta>
+          <View style={styles.perfil}>
+            <Avatar url={datos?.avatarUrl} nombre={datos?.nombre || negocio.perfilTikTok} />
+            <View style={{ flex: 1 }}>
+              <Texto variante="titulo">{datos?.nombre || negocio.nombre}</Texto>
+              <Texto variante="detalle" color={colors.texto}>@{negocio.perfilTikTok} · TikTok</Texto>
+            </View>
+          </View>
+        </Tarjeta>
+      ) : (
+        <Texto variante="detalle" color={colors.texto}>No registraste TikTok; el resto de la app funciona igual.</Texto>
       )}
       {analizando && (
         <Tarjeta style={{ backgroundColor: tema.suave }}>
-          <View style={styles.progreso} accessibilityLiveRegion="polite">
-            <ActivityIndicator color={tema.acento} />
-            <Texto variante="accion" style={{ flex: 1 }}>Analizando tu perfil en segundo plano...</Texto>
+          <View accessibilityLiveRegion="polite">
+            <Texto variante="accion">Estamos analizando tu perfil... Puedes seguir utilizando la app, esto tomará un tiempo.</Texto>
           </View>
-          <Texto variante="detalle" color={colors.texto}>Puedes seguir usando la app; esto se actualizará solo.</Texto>
+          <BarraProgreso />
         </Tarjeta>
       )}
       {negocio.perfilTikTok && disponible && !analizando && (
@@ -72,7 +81,7 @@ export function PosicionScreen() {
       )}
       {datos && (
         <Texto variante="detalle" color={colors.texto}>
-          {datos.fuente} · {datos.publicaciones.length} videos · capturado el {datos.capturadoEl.toLocaleDateString('es-EC')}
+          {datos.publicaciones.length} videos · actualizado el {datos.capturadoEl.toLocaleDateString('es-EC')}
         </Texto>
       )}
       <View style={styles.rejilla}>
@@ -97,5 +106,5 @@ export function PosicionScreen() {
 const styles = StyleSheet.create({
   rejilla: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   metrica: { flexBasis: '46%', flexGrow: 1, borderRadius: radius.chip, padding: spacing.md, gap: spacing.xs },
-  progreso: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  perfil: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
 });

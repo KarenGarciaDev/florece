@@ -1,6 +1,7 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import { casosDeUso } from '../../bootstrap/container';
+import { MENSAJE_FALLO } from '../../core/application/AnalisisEnSegundoPlano';
 import { Extraccion } from '../../core/domain/DatosSociales';
 import { useNegocioActivo } from './useNegocio';
 
@@ -9,7 +10,7 @@ const { analisis } = casosDeUso;
 export function usePosicionamiento() {
   const negocio = useNegocioActivo();
   const [guardada, setGuardada] = useState<Extraccion | null>(null);
-  const [errorLectura, setErrorLectura] = useState<string | null>(null);
+  const [errorLectura, setErrorLectura] = useState(false);
   const estado = useSyncExternalStore(
     useCallback((avisar: () => void) => analisis.suscribir(avisar), []),
     () => analisis.estado(negocio.id),
@@ -21,24 +22,24 @@ export function usePosicionamiento() {
     casosDeUso.obtenerUltimaExtraccion.ejecutar(negocio).then(
       (extraccion) => {
         setGuardada(extraccion);
-        setErrorLectura(null);
+        setErrorLectura(false);
         if (!extraccion && !analisis.estado(negocio.id)) analisis.iniciar(negocio);
       },
-      (e: Error) => setErrorLectura(`No se pudieron leer los datos guardados: ${e.message}`),
+      (e: Error) => {
+        console.warn('Datos guardados:', e.message);
+        setErrorLectura(true);
+      },
     );
   }, [negocio.id]));
 
   const reciente = estado?.fase === 'terminado' ? estado.extraccion : null;
   const extraccion = reciente ?? guardada;
-  let mensaje = estado?.fase === 'terminado' || estado?.fase === 'fallido' ? estado.mensaje : errorLectura;
-  if (estado?.fase === 'fallido' && extraccion) {
-    mensaje += ` Se muestran tus datos guardados del ${extraccion.datos.capturadoEl.toLocaleDateString('es-EC')}.`;
-  }
+  const fallo = estado?.fase === 'fallido' || (!estado && errorLectura);
 
   return {
     negocio,
     extraccion,
-    mensaje,
+    mensaje: fallo ? MENSAJE_FALLO : null,
     disponible: analisis.disponible,
     analizando: estado?.fase === 'en_curso',
     analizar: () => analisis.iniciar(negocio),

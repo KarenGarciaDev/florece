@@ -425,6 +425,8 @@ def extract_tiktok(username, max_posts, interactive=False):
 
                 result["perfil"] = {
                     "Usuario": username,
+                    "Nombre": user.get("nickname"),
+                    "Avatar": user.get("avatarLarger") or user.get("avatarThumb"),
                     "Biografía": user.get("signature"),
                     "Seguidores": number(
                         stats.get("followerCount")

@@ -11,6 +11,7 @@ export interface RegistroNegocioDTO {
   tipoNegocio: TipoNegocio;
   aceptoTerminos: boolean;
   perfilTikTok: string | null;
+  tipoPersonalizado?: string | null;
 }
 export interface VentaDTO { productoId: string; cantidad: number }
 export interface GastoDTO { concepto: string; total: string }
@@ -23,6 +24,8 @@ export interface InventarioDTO {
   minimo?: number;
   /** Precio unitario en texto; obligatorio para un producto nuevo. */
   precio?: string;
+  /** true: servicio sin stock (solo con categoría «producto»). */
+  esServicio?: boolean;
 }
 
 export type Periodo = 'hoy' | 'semana' | 'mes' | 'anio';

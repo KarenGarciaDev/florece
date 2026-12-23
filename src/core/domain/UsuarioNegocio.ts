@@ -15,6 +15,16 @@ export const ETIQUETAS_NEGOCIO: Record<TipoNegocio, string> = {
   otro: 'Otro',
 };
 
+/** Nombre del rubro que se muestra: el escrito por el usuario si eligió «Otro». */
+export function etiquetaNegocio(negocio: { tipoNegocio: TipoNegocio; tipoPersonalizado: string | null }): string {
+  return negocio.tipoPersonalizado ?? ETIQUETAS_NEGOCIO[negocio.tipoNegocio];
+}
+
+/** Rubros que suelen vender servicios: se les sugiere «Servicio» al agregar al catálogo. */
+export function esRubroDeServicios(tipo: TipoNegocio, tipoPersonalizado: string | null): boolean {
+  return tipo === 'belleza' || /servicio|peluquer|barber|sal[oó]n|spa\b|est[eé]tic|u[ñn]as|belleza/i.test(tipoPersonalizado ?? '');
+}
+
 export interface DatosUsuarioNegocio {
   id: string;
   nombre: string;
@@ -22,6 +32,8 @@ export interface DatosUsuarioNegocio {
   aceptoTerminos: boolean;
   perfilTikTok: string | null;
   bigFive?: PerfilBigFive;
+  /** Solo para el tipo «otro». */
+  tipoPersonalizado?: string | null;
 }
 
 export class UsuarioNegocio {
@@ -32,6 +44,7 @@ export class UsuarioNegocio {
     readonly aceptoTerminos: true,
     readonly perfilTikTok: string | null,
     readonly bigFive: PerfilBigFive,
+    readonly tipoPersonalizado: string | null,
   ) {}
 
   static crear(datos: DatosUsuarioNegocio): UsuarioNegocio {
@@ -46,6 +59,7 @@ export class UsuarioNegocio {
       true,
       UsuarioNegocio.normalizarTikTok(datos.perfilTikTok),
       datos.bigFive ?? PerfilBigFive.pendiente(),
+      datos.tipoNegocio === 'otro' ? datos.tipoPersonalizado?.trim() || null : null,
     );
   }
 
@@ -63,10 +77,10 @@ export class UsuarioNegocio {
   conTikTok(usuario: string): UsuarioNegocio {
     const perfilTikTok = UsuarioNegocio.normalizarTikTok(usuario);
     if (!perfilTikTok) throw new Error('Escribe tu usuario de TikTok');
-    return new UsuarioNegocio(this.id, this.nombre, this.tipoNegocio, true, perfilTikTok, PerfilBigFive.pendiente());
+    return new UsuarioNegocio(this.id, this.nombre, this.tipoNegocio, true, perfilTikTok, PerfilBigFive.pendiente(), this.tipoPersonalizado);
   }
 
   conBigFive(bigFive: PerfilBigFive): UsuarioNegocio {
-    return new UsuarioNegocio(this.id, this.nombre, this.tipoNegocio, true, this.perfilTikTok, bigFive);
+    return new UsuarioNegocio(this.id, this.nombre, this.tipoNegocio, true, this.perfilTikTok, bigFive, this.tipoPersonalizado);
   }
 }

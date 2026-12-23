@@ -66,9 +66,9 @@ export function ProveedoresScreen() {
       <Hoja visible={abierto} titulo={form.id ? 'Editar proveedor' : 'Registrar proveedor'} onCerrar={() => setAbierto(false)}>
         <Campo etiqueta="Nombre" placeholder="Ej. Molino del Valle" value={form.nombre} onChangeText={campo('nombre')} />
         <Campo etiqueta="Insumo o categoría" placeholder="Ej. harina" value={form.insumo} onChangeText={campo('insumo')} />
-        <Campo etiqueta="Teléfono" placeholder="Opcional" value={form.telefono} onChangeText={campo('telefono')} keyboardType="phone-pad" />
+        <Campo etiqueta="Teléfono" placeholder="Opcional" value={form.telefono} onChangeText={(v) => campo('telefono')(v.replace(/[^\d+\s()-]/g, ''))} keyboardType="phone-pad" />
         <Campo etiqueta="Día de visita" placeholder="Ej. Lunes o 15/01/2027" value={form.diaVisita} onChangeText={campo('diaVisita')} />
-        <Campo etiqueta="Monto a pagar" placeholder="Ej. 25,50 (vacío si no debes)" value={form.montoPagar} onChangeText={campo('montoPagar')} keyboardType="decimal-pad" />
+        <Campo etiqueta="Monto a pagar" placeholder="Ej. 25,50 (vacío si no debes)" value={form.montoPagar} onChangeText={campo('montoPagar')} numerico="dinero" />
         <Campo etiqueta="Notas" placeholder="Opcional" value={form.notas} onChangeText={campo('notas')} />
         <Boton titulo="Guardar" onPress={guardar} deshabilitado={ocupado} />
       </Hoja>

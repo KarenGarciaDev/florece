@@ -9,6 +9,8 @@ Supabase ofrece PostgreSQL, autenticación y una API REST. La app usa `supabase-
 | `supabase/migrations/001_initial_schema.sql` | 8 tablas, índices, políticas RLS y la función `guardar_extraccion_tiktok` |
 | `supabase/migrations/002_precio_inventario.sql` | Columna `inventario.precio_cents` |
 | `supabase/migrations/003_mejoras_inventario_proveedores.sql` | `proveedores.dia_visita` y `monto_pagar_cents`; fecha de ingreso en `inventario.updated_at` |
+| `supabase/migrations/004_servicios_catalogo.sql` | `inventario.es_servicio` y `negocios.tipo_negocio_otro` |
+| `supabase/migrations/005_perfil_tiktok.sql` | Avatar y nombre en `tiktok_extracciones`; tabla `perfiles_big_five` |
 
 Se ejecutan en ese orden.
 

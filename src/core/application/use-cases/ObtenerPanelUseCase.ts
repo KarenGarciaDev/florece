@@ -45,7 +45,7 @@ export class ObtenerPanelUseCase {
     const totalVentas = ventas.reduce((s, v) => s.sumar(v.total), Dinero.cero());
     const totalGastos = gastos.reduce((s, g) => s.sumar(g.total), Dinero.cero());
     // La auditoría usa todo el historial: Benford necesita muestra amplia.
-    const auditorias = this.auditar(todasVentas.map((v) => v.total.centavos), todosGastos.map((g) => g.total.centavos), inventario.map((i) => i.cantidad));
+    const auditorias = this.auditar(todasVentas.map((v) => v.total.centavos), todosGastos.map((g) => g.total.centavos), inventario.filter((i) => !i.esServicio).map((i) => i.cantidad));
     const hoy = inicioDelPeriodo('hoy', ahora);
     const sumarDesdeHoy = (filas: readonly { fecha: Date; total: Dinero }[]) =>
       filas.filter((f) => f.fecha >= hoy).reduce((s, f) => s.sumar(f.total), Dinero.cero());

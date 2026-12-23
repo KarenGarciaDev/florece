@@ -18,7 +18,9 @@ def map_tiktok_result(raw, requested_posts, collected_at):
             total_posts=profile_data.get("Publicaciones"),
             profile_likes=profile_data.get("Me_gusta"),
             following=profile_data.get("Seguidos"),
-            biography=profile_data.get("Biografía")
+            biography=profile_data.get("Biografía"),
+            display_name=profile_data.get("Nombre"),
+            avatar_url=profile_data.get("Avatar")
         )
 
     publications = []

@@ -17,7 +17,7 @@ import { useNegocio } from '../hooks/useNegocio';
 export type OnboardingRutas = {
   Bienvenida: undefined;
   Negocio: undefined;
-  TikTok: { nombre: string; tipoNegocio: TipoNegocio };
+  TikTok: { nombre: string; tipoNegocio: TipoNegocio; tipoPersonalizado: string | null };
 };
 
 export function BienvenidaScreen({ navigation }: NativeStackScreenProps<OnboardingRutas, 'Bienvenida'>) {
@@ -56,13 +56,15 @@ export function NegocioScreen({ navigation }: NativeStackScreenProps<OnboardingR
   const [tipo, setTipo] = useState<TipoNegocio | null>(null);
   const [nombre, setNombre] = useState('');
   const [abierto, setAbierto] = useState(false);
+  const [otro, setOtro] = useState('');
+  const completo = !!tipo && !!nombre.trim() && (tipo !== 'otro' || !!otro.trim());
   return (
     // El tema cambia en cuanto se elige el tipo de negocio.
     <BusinessThemeProvider tipoNegocio={tipo ?? undefined}>
       <Pantalla
         volver
         formulario
-        pie={<Boton titulo="Continuar" deshabilitado={!tipo || !nombre.trim()} onPress={() => navigation.navigate('TikTok', { nombre, tipoNegocio: tipo! })} />}
+        pie={<Boton titulo="Continuar" deshabilitado={!completo} onPress={() => navigation.navigate('TikTok', { nombre, tipoNegocio: tipo!, tipoPersonalizado: tipo === 'otro' ? otro.trim() : null })} />}
       >
         <Progreso paso={1} />
         <Texto variante="seccion">¿Qué tipo de negocio tienes?</Texto>
@@ -70,6 +72,12 @@ export function NegocioScreen({ navigation }: NativeStackScreenProps<OnboardingR
           <Texto variante="accion">{tipo ? ETIQUETAS_NEGOCIO[tipo] : 'Seleccione'}</Texto>
           <MaterialIcons name="expand-more" size={24} color={colors.tinta} />
         </Pressable>
+        {tipo === 'otro' && (
+          <>
+            <Texto variante="seccion">¿Cuál es tu tipo de negocio?</Texto>
+            <Campo sinEtiqueta etiqueta="Tipo de negocio" placeholder="Ej. Lavandería" value={otro} onChangeText={setOtro} maxLength={40} />
+          </>
+        )}
         <Texto variante="seccion">¿Cuál es el nombre de tu empresa?</Texto>
         <Campo sinEtiqueta etiqueta="Nombre de tu empresa" placeholder="Ej. Panadería Luna" value={nombre} onChangeText={setNombre} maxLength={60} />
         <Hoja visible={abierto} titulo="Tipo de negocio" onCerrar={() => setAbierto(false)}>

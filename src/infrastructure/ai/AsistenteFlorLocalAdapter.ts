@@ -1,6 +1,5 @@
 import { AsistenteIAPort, ContextoAsistente } from '../../core/ports/AsistenteIAPort';
 import { RASGOS } from '../../core/domain/PerfilBigFive';
-import { ETIQUETAS_NEGOCIO } from '../../core/domain/UsuarioNegocio';
 
 /** Flor por reglas: gratuito, sin red y sin modelo de lenguaje. Sustituible por otro adaptador. */
 export class AsistenteFlorLocalAdapter implements AsistenteIAPort {
@@ -22,7 +21,7 @@ export class AsistenteFlorLocalAdapter implements AsistenteIAPort {
         .join('. ') + '. Una diferencia es motivo para revisar, no prueba de fraude.';
     }
     if (/mejor|crecer|idea/.test(p)) {
-      const ideas = [`Para tu negocio de ${ETIQUETAS_NEGOCIO[c.tipoNegocio].toLowerCase()}, identifica tu producto más vendido y dale visibilidad.`];
+      const ideas = [`Para tu negocio de ${c.rubro.toLowerCase()}, identifica tu producto más vendido y dale visibilidad.`];
       if (c.porReponer.length) ideas.push('Repón a tiempo para no perder ventas.');
       if (c.auditorias.some((a) => a.veredicto === 'anomalia')) ideas.push('Revisa los registros que la auditoría marcó.');
       const puntajes = c.bigFive?.puntajes;

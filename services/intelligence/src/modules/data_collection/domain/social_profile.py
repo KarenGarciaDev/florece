@@ -14,6 +14,8 @@ class SocialProfile:
     profile_likes: int | None
     following: int | None = None
     biography: str | None = None
+    display_name: str | None = None
+    avatar_url: str | None = None
 
 
 @dataclass(frozen=True)
