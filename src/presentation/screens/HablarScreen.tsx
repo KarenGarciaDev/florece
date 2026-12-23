@@ -8,6 +8,7 @@ import { Pantalla } from '../design-system/organisms/Pantalla';
 import { escalar, useAccesibilidad } from '../design-system/theme/AccessibilityProvider';
 import { useTema } from '../design-system/theme/BusinessThemeProvider';
 import { colors, radius, spacing, typography } from '../design-system/tokens';
+import { usePanel } from '../hooks/usePanel';
 import { useAsistente } from '../hooks/useAsistente';
 import { PestanasRutas } from '../navigation/rutas';
 
@@ -18,6 +19,7 @@ export function HablarScreen() {
   const { escala } = useAccesibilidad();
   const { negocio, conversacion, ocupado, preguntar } = useAsistente();
   const [texto, setTexto] = useState('');
+  const { panel } = usePanel('hoy', true);
   const entrada = useRef<ComponentRef<typeof TextInput>>(null);
   const navigation = useNavigation<NavigationProp<PestanasRutas>>();
   const { params } = useRoute<RouteProp<PestanasRutas, 'Hablar'>>();
@@ -35,7 +37,7 @@ export function HablarScreen() {
   };
 
   return (
-    <Pantalla saludo={negocio.nombre}>
+    <Pantalla saludo={negocio.nombre} alertas={panel?.alertas ?? []}>
       <View style={{ alignItems: 'center', gap: spacing.sm }}>
         <Texto variante="seccion">Hola, soy Flor ✨</Texto>
         <Texto variante="detalle" color={colors.texto}>¿En qué puedo ayudarte hoy?</Texto>

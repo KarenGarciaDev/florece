@@ -8,6 +8,7 @@ import { Pantalla } from '../design-system/organisms/Pantalla';
 import { useTema } from '../design-system/theme/BusinessThemeProvider';
 import { useEsAncho } from '../design-system/responsive';
 import { colors, radius, spacing } from '../design-system/tokens';
+import { usePanel } from '../hooks/usePanel';
 import { usePosicionamiento } from '../hooks/usePosicionamiento';
 import { PestanasRutas } from '../navigation/rutas';
 
@@ -53,6 +54,7 @@ export function PosicionScreen() {
   const ancho = useEsAncho();
   const { negocio, extraccion, inteligencia, mensaje, disponible, analizando, analizar } = usePosicionamiento();
   const datos = extraccion?.datos;
+  const { panel } = usePanel('hoy', true);
   const navigation = useNavigation<NavigationProp<PestanasRutas>>();
   const { params } = useRoute<RouteProp<PestanasRutas, 'Posicion'>>();
   const [consejos, setConsejos] = useState(false);
@@ -81,7 +83,7 @@ export function PosicionScreen() {
   const maximo = top[0]?.vistas ?? 1;
 
   return (
-    <Pantalla saludo={negocio.nombre} titulo="Posicionamiento">
+    <Pantalla saludo={negocio.nombre} titulo="Posicionamiento" alertas={panel?.alertas ?? []}>
       {negocio.perfilTikTok ? (
         <Tarjeta>
           <View style={styles.perfil}>

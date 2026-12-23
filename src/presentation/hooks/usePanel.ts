@@ -6,7 +6,8 @@ import { PanelNegocio, Periodo } from '../../core/application/dtos';
 import { useAvisos } from './useAlertas';
 import { useNegocioActivo } from './useNegocio';
 
-export function usePanel(periodo: Periodo = 'hoy') {
+/** `silencioso`: para pantallas que solo necesitan la campana; un fallo no interrumpe. */
+export function usePanel(periodo: Periodo = 'hoy', silencioso = false) {
   const negocio = useNegocioActivo();
   const [panel, setPanel] = useState<PanelNegocio | null>(null);
 
@@ -18,9 +19,10 @@ export function usePanel(periodo: Periodo = 'hoy') {
       setPanel(nuevo);
       publicar(nuevo.alertas);
     } catch (e) {
-      avisar('No se pudo cargar', (e as Error).message);
+      if (silencioso) console.warn('Notificaciones:', (e as Error).message);
+      else avisar('No se pudo cargar', (e as Error).message);
     }
-  }, [negocio.id, periodo, publicar]);
+  }, [negocio.id, periodo, silencioso, publicar]);
 
   useFocusEffect(useCallback(() => void recargar(), [recargar]));
   // La campana se actualiza cuando termina un análisis en segundo plano.
